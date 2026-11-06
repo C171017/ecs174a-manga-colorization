@@ -20,6 +20,7 @@ November 6 update: the existing RunPod C32 run was located in the training Mac's
 | `manga_tracking/` | MLflow logger, immutable bundle exporter, isolated Git publisher, and dashboard importer |
 | `docs/PREVIEWS.md` | Fixed held-out image selection, actual-model inference hook, and visual comparison setup |
 | `docs/RUNPOD_PREVIEWS.md` | Verified import of the existing C32 GPU checkpoint and real validation comparisons |
+| `docs/AUTOMATIC_PREVIEW_SYNC.md` | Background archive collector, current activation status, and direct-pod setup requirement |
 | `docs/TRACKING.md` | Training hooks, synchronization commands, verification, and remaining activation step |
 
 ## Environment
