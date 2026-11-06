@@ -68,7 +68,27 @@ with tarfile.open(fileobj=sys.stdout.buffer,mode='w|gz') as t:
  add('transport.json',(json.dumps(records,indent=2)+'\n').encode())
 '''
 
+ACK = r'''
+import base64,hashlib,json,sys
+from pathlib import Path
+c=json.loads(base64.b64decode(sys.argv[1]));p=Path(c['path']).resolve()
+if not any(p.is_relative_to(Path(r).resolve()) for r in c['roots']):raise ValueError('Invalid acknowledgement path')
+signature=hashlib.sha256((p/'result.json').read_bytes()+(p/'config.json').read_bytes()+(p/'best.pt').read_bytes()).hexdigest()
+if signature!=c['signature']:raise ValueError('Run changed before acknowledgement')
+t=p/'.manga-preview-delivered.tmp';t.write_text(json.dumps({'signature':signature}));t.replace(p/'.manga-preview-delivered.json')
+print('acknowledged')
+'''
+
+def acknowledge(source,session):
+    if source.get('acknowledge'):
+        remote(source,ACK,{**source,**session},timeout=60)
+
 def remote(source, code, args, *, output=None, timeout=240):
+    if source.get('kind')=='jupyter':
+        from jupyter_transport import execute
+        body=execute(source,code,args,timeout=min(timeout,180))
+        if output is not None:output.write(body);return None
+        return body
     encoded=base64.b64encode(json.dumps(args).encode()).decode()
     command=shlex.join([source.get('python','python3'),'-c',code,encoded])
     result=subprocess.run(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=10',source['host'],command],
@@ -92,7 +112,10 @@ def cycle(config, state_root):
             status['errors'].append({'source':source['name'],'error':type(exc).__name__});continue
         for session in sessions:
             key=source['name']+':'+session['signature']
-            if key in receipts:continue
+            if key in receipts:
+                try:acknowledge(source,session)
+                except Exception:status['errors'].append({'source':source['name'],'error':'Acknowledgement failed; retrying'})
+                continue
             directory=state_root/'sessions'/session['signature'];directory.mkdir(parents=True,exist_ok=True)
             try:
                 archive=directory/'transfer.tar.gz'
@@ -108,6 +131,7 @@ def cycle(config, state_root):
                 result=client.import_directory(output)
                 receipts[key]={'path':session['path'],'imported_at':datetime.now(timezone.utc).isoformat(),**result}
                 atomic(receipt_file,receipts);status['imported'].append(key)
+                acknowledge(source,session)
             except Exception as exc:
                 status['errors'].append({'source':source['name'],'session':session['path'],'error':type(exc).__name__})
     atomic(state_root/'status.json',status)

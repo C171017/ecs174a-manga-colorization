@@ -2,16 +2,25 @@
 
 ## Enabled on the dashboard Mac
 
-`com.mangalab.runpod-sync` is a per-user LaunchAgent. It runs at login and every 60 seconds, collecting completed real training sessions from the configured sources. Manga Lab refreshes saved data every 15 seconds while visible. Transfer time is additional.
+`com.mangalab.runpod-sync` is a per-user LaunchAgent. It runs at login and every 30 seconds, collecting completed real training sessions from the configured sources. Manga Lab refreshes saved data every 15 seconds while visible. Transfer time is additional.
 
 The initial configured source is the training Mac's archived runs under `manga-baseline`, `manga-variant-b`, `manga-variant-c`, and `manga-leaky-a`. SSH uses the existing `macbook-pro` alias and credentials. The collector does not start, stop or rent a GPU.
 
-**Direct RunPod pickup is not yet enabled.** The existing pods have no configured SSH access, and their supervisors package results and stop the pod without downloading them. A direct connection or an upload hook must be installed while the chosen pod is running, before claiming automatic RunPod-to-dashboard delivery. The archive collector alone cannot retrieve files left solely on a stopped pod.
+**Direct C32 RunPod pickup is enabled and tested.** The collector uses that pod's existing authenticated Jupyter connection. Its credential is stored only in the ignored local configuration, with mode 0600. It collects completed runs from `experiment-3-lab/runs`, validates and imports the packet, then writes a matching delivery acknowledgement to the pod. A real C32 import and acknowledgement handshake passed without training.
+
+The C32 launcher's completion wrapper is installed both on the persistent pod volume and in the training Mac's source. The launcher calls `python -m manga_sync_runner train` instead of invoking the trainer directly. The wrapper runs the original trainer unchanged, then waits at most 75 seconds for delivery, never beyond the training deadline minus 15 seconds. Failure retains the run on persistent storage and does not suppress normal shutdown. The original trainer SHA256 remains `b7c216afe1a8d14ce3e2a0796b2a0ebe929d236468d0d7c2cdb1a51db96c9495`, preserving existing checkpoint resume compatibility. Launcher backups are preserved. Other pods require their own connection and completion wrapper; the archive fallback remains enabled for the configured Mac folders.
+
+The setup pod used CPU-only mode at the displayed $0.45/hour rate for approximately nine minutes across two short checks, within the approved $0.15 cap. No training was started. The local collector does not automatically start stopped pods.
 
 ## Files and behavior
 
 - `scripts/sync_runpod_sessions.py`: scans configured SSH sources, downloads compact verified packets, exports them, and imports them into localhost.
 - `scripts/export_runpod_session.py`: validates checkpoint/config/split/epoch identity and extracts recorded image triptychs. Supports the existing 3-convolution 3×3 and 5×5 variants.
+- `scripts/jupyter_transport.py`: bounded authenticated collection, with temporary kernel cleanup.
+- `scripts/preview_completion_hook.py`: bounded completion-to-delivery handshake.
+- `scripts/manga_sync_runner.py`: trainer wrapper preserving original source hashes and exit behavior.
+- `scripts/install_preview_hook.py`: idempotent wrapper/launcher installation with backups.
+- `requirements-sync.txt`: optional synchronization dependencies.
 - `.training-state/automatic-sync/config.json`: machine-local source configuration; not committed.
 - `.training-state/automatic-sync/status.json`: latest check, imported sessions and errors.
 - `.training-state/automatic-sync/receipts.json`: successful imports only. Failed transfers or imports retry on later checks.
@@ -20,7 +29,7 @@ The initial configured source is the training Mac's archived runs under `manga-b
 
 An exclusive lock prevents overlapping scans. Only sessions with `status=complete`, a selected checkpoint and matching validation previews are imported. Checkpoint metadata and weight topology must match the recorded configuration. The collector does not train, infer new images, alter numeric metrics, or import diagnostic fixtures. Display copies are compressed; source and transport hashes are retained. Models, datasets and credentials remain outside Git.
 
-The dashboard server and relevant source computer must be available. Sleeping/offline machines delay synchronization; later checks retry. This collector targets the local dashboard database; the hosted site's existing GitHub/MLflow publisher is a separate path.
+The dashboard server and dashboard Mac must be available when training completes. Sleeping/offline machines delay synchronization; later checks retry when the pod is accessible again. A stopped pod cannot serve files. A migrated pod or changed Jupyter token requires updating its local connection configuration. This collector targets the local dashboard database; the hosted site's existing GitHub/MLflow publisher is a separate path.
 
 ## Check or run manually
 
@@ -29,4 +38,4 @@ python scripts/sync_runpod_sessions.py --config .training-state/automatic-sync/c
 launchctl print gui/$(id -u)/com.mangalab.runpod-sync
 ```
 
-Changing training topology produces a separate architecture entry. A new completed session on an existing topology creates an immutable run snapshot. The original one-off C32 archive entry is preserved.
+Changing a supported training topology produces a separate architecture entry. A new completed session on an existing topology creates an immutable run snapshot. The original one-off C32 archive entry is preserved. This exporter supports the recorded ReLU TinyCNN variants; a different hidden activation needs an explicit exporter adapter and will fail safely rather than be mislabeled.
