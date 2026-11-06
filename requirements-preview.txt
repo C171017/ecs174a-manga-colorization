@@ -1,0 +1,4 @@
+# Optional actual-model preview hook (install alongside requirements-tracking.txt)
+torch>=2.7,<3
+Pillow>=10,<14
+numpy>=1.26,<3

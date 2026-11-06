@@ -104,6 +104,8 @@ class MangaRun:
             tags={"manga.kind": kind, "manga.architecture_id": architecture["id"],
                   "mlflow.runName": name or architecture["id"]},
         ).info.run_id
+        self.dataset_version = dataset_version
+        self.split_version = split_version
         self.evaluations = []
         self.samples = []
         self.closed = False
@@ -190,6 +192,47 @@ class MangaRun:
         self.samples.append(record)
         self.client.log_dict(self.id, self.samples, "manga/samples.json")
         self._touch()
+
+    def replace_preview_samples(self, records):
+        """Publish a complete latest preview batch after validation and upload.
+
+        Content-addressed assets preserve previously exported snapshots.
+        """
+        import copy
+        records = copy.deepcopy(list(records))
+        retained = [s for s in self.samples if not s.get("preview")]
+        if not records or len(retained) + len(records) > 100:
+            raise ValueError("Preview batch must fit the 100-sample snapshot limit")
+        ids = {s["id"] for s in retained}
+        for record in records:
+            sample_id = record.get("id", "")
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", sample_id) or sample_id in ids:
+                raise ValueError("Preview IDs must be valid and unique")
+            ids.add(sample_id)
+            if (record.get("datasetVersion") != self.dataset_version or
+                    record.get("split") not in ("validation", "test") or
+                    record.get("checkpoint") != self.checkpoint or not self.checkpoint or
+                    not record.get("provenance", {}).get("sourcePairId") or
+                    record.get("provenance", {}).get("splitVersion") != self.split_version):
+                raise ValueError("Preview requires held-out dataset and logged checkpoint provenance")
+            for label in ("input", "prediction", "target"):
+                image_extension(record[label])
+                digest = hashlib.sha256(Path(record[label]).read_bytes()).hexdigest()
+                if record["provenance"].get("imageSha256", {}).get(label) != digest:
+                    raise ValueError("Preview image hash does not match its provenance")
+        for record in records:
+            for label in ("input", "prediction", "target"):
+                path = Path(record[label])
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                artifact_dir = f"manga/preview-assets/{digest}"
+                self.client.log_artifact(self.id, str(path), artifact_dir)
+                record[label] = f"{artifact_dir}/{path.name}"
+            record["preview"] = True
+        updated = retained + records
+        self.client.log_dict(self.id, updated, "manga/samples.json")
+        self.samples = updated
+        self._touch()
+        return copy.deepcopy(records)
 
     def finish(self, *, failed=False):
         if not self.closed:

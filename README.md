@@ -16,6 +16,7 @@ Private final-project repository for paired grayscale-to-color manga experiments
 | `dashboard/` | Existing Manga Lab source, versioned architecture/run contract, and image/import APIs |
 | `architectures/` | Versioned architecture descriptions; implemented diagnostic CNN is distinct from the proposal |
 | `manga_tracking/` | MLflow logger, immutable bundle exporter, isolated Git publisher, and dashboard importer |
+| `docs/PREVIEWS.md` | Fixed held-out image selection, actual-model inference hook, and visual comparison setup |
 | `docs/TRACKING.md` | Training hooks, synchronization commands, verification, and remaining activation step |
 
 ## Environment

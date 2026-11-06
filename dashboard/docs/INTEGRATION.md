@@ -61,3 +61,10 @@ The script uploads local sample-image paths before importing, replacing them wit
 cnn-3-v1 is a proposed learning baseline from the project brief of 2026-11-01: H×W×1 → padded 3×3 Conv 1→16 → ReLU → padded 3×3 Conv 16→16 → ReLU → padded 3×3 Conv 16→3 → H×W×3. Stride 1 throughout; 7×7 receptive field. 2,880 kernel weights; total is 2,915 if biases are enabled on all three convolutions, but bias is currently unset. No trained checkpoint, real loss, measured performance, dataset inventory or Core ML conversion has been claimed. MobileNet/U-Net is a future comparison, not this baseline.
 
 Split by title/chapter before cropping and detect duplicates before assignment. Keep grayscale and RGB target aligned through all resizing/padding/crops. Record synthetic grayscale versus real ink/screentone evaluation separately.
+
+
+## Fixed checkpoint preview metadata
+
+Samples may optionally include `preview: true` and a `provenance` object with `sourcePairId`, nonnegative `step`, `splitVersion`, SHA256 `candidateDigest`, integer `selectionSeed`, and `imageSha256` (`input`, `prediction`, `target`). A fixed preview must belong to validation or final test and match the run snapshot's dataset, split version, and checkpoint. Existing v1 samples without these optional fields remain valid.
+
+The preview logger replaces only the latest complete preview set, retaining ordinary samples; previously exported snapshots remain immutable. This keeps six fixed examples from accumulating beyond the 100-sample limit. The Results gallery preserves the selected source pair across refreshed checkpoints. The browser checks saved records every 15 seconds while visible; publishing/import timing is separate.

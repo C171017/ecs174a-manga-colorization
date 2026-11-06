@@ -11,6 +11,10 @@ Implemented November 5, 2026 (America/Los_Angeles). This integration uses the ex
 - Automatic hosted imports use the encrypted GitHub Actions secret `MANGA_LAB_TOKEN`, configured after explicit owner approval. The private Site's access settings are preserved. The hosted bootstrap imports the actual implemented architecture; synthetic QA runs stay on localhost.
 - The repository still has no full manga trainer or applied training split. Add the hooks below to that trainer when implemented; keep unmeasured results unknown.
 
+## Fixed visual previews (November 6 update)
+
+The real-model preview hook and comparison gallery are now implemented. See [fixed image previews](PREVIEWS.md) for six seeded, frozen held-out examples, checkpoint-linked inference, latest-set logging, Results comparisons, and the explicit distinction between hosted and localhost imports. Production manga previews still require a real trainer, approved split, and trained checkpoint.
+
 ## Install on the training Mac
 
 On a clean, idle checkout, pull the updated `main` branch. Do not pull into a running job's code directory. Use an isolated Git checkout/revision for each active job.
