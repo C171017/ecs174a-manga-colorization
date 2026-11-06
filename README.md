@@ -2,6 +2,8 @@
 
 Private final-project repository for paired grayscale-to-color manga experiments. The immediate baseline is a three-convolution CNN (1→16→16→3), separate from the original proposal's larger U-Net ambition. **This snapshot contains data preparation, an audit, and diagnostic model code; it does not yet contain a full manga trainer, evaluation CLI, or inference app.**
 
+November 6 update: the existing RunPod C32 run was located in the training Mac's saved artifacts. Its selected checkpoint and real manga comparisons can now be imported into local Manga Lab; see [archived RunPod previews](docs/RUNPOD_PREVIEWS.md). The full GPU trainer remains in its separate working project.
+
 ## Structure
 
 | Path | Contents |
@@ -17,6 +19,7 @@ Private final-project repository for paired grayscale-to-color manga experiments
 | `architectures/` | Versioned architecture descriptions; implemented diagnostic CNN is distinct from the proposal |
 | `manga_tracking/` | MLflow logger, immutable bundle exporter, isolated Git publisher, and dashboard importer |
 | `docs/PREVIEWS.md` | Fixed held-out image selection, actual-model inference hook, and visual comparison setup |
+| `docs/RUNPOD_PREVIEWS.md` | Verified import of the existing C32 GPU checkpoint and real validation comparisons |
 | `docs/TRACKING.md` | Training hooks, synchronization commands, verification, and remaining activation step |
 
 ## Environment
@@ -63,9 +66,9 @@ That script fetches 18 public preview pairs and writes ignored images/retrieval 
 
 ## Training and evaluation status
 
-Full manga training, inference, final evaluation, checkpoint selection, and an applied split manifest are **not implemented** in the inspected source. There is therefore no `train.py` or final evaluation command to run yet. The [workflow](Manga%20colorization%20-%20workflow.md) records the intended next steps without claiming completion.
+This checkout does not contain the full remote manga trainer or a final-test evaluation command. The separate RunPod project completed a C32 run using a recorded split manifest and validation checkpoint selection; [its archived results](docs/RUNPOD_PREVIEWS.md) are available to the local dashboard. The [workflow](Manga%20colorization%20-%20workflow.md) describes the original planning context.
 
-Keep all **878 Bleach pairs reserved for final desaturation testing**. Other title allocations remain proposed. Split source groups before crops; chapter IDs are absent from the supplied schema. Keep original-B&W validation/test results separate from desaturated-input results.
+Keep all **878 Bleach pairs reserved for final desaturation testing**. The archived C32 run records its applied split by manifest hash; earlier planning allocations remain in the split proposal. Split source groups before crops; chapter IDs are absent from the supplied schema. Keep original-B&W validation/test results separate from desaturated-input results.
 
 Optional tiny synthetic diagnostic (no manga dataset, one optimization step):
 
@@ -90,6 +93,6 @@ python -m pip install -r requirements-tracking.lock.txt
 python -m manga_tracking --help
 ```
 
-The optional `--mlflow` flag on `runpod/check_environment.py` records a separate hardware diagnostic after timing; it cannot publish as a training-quality result. A real manga trainer still needs to be implemented and call the provided `MangaRun` hooks.
+The optional `--mlflow` flag on `runpod/check_environment.py` records a separate hardware diagnostic after timing; it cannot publish as a training-quality result. The separate RunPod trainer still needs to call the provided `MangaRun` hooks for live tracking; importing its existing archive does not add that connection.
 
 Training writes to a local MLflow store. A separate publisher exports small immutable snapshots to `experiment-results`; GitHub Actions imports them into the existing private dashboard and reads them back. The required `MANGA_LAB_TOKEN` repository secret is configured after explicit owner approval. Local end-to-end verification uses labelled synthetic records; hosted bootstrap imports register the actual implemented architecture without inventing training results.

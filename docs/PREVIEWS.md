@@ -4,9 +4,11 @@ Added November 6, 2026. The preview hook selects six held-out examples once (def
 
 ## Current scope
 
+The real C32 RunPod checkpoint and its six saved manga validation examples are also available through the [archived RunPod importer](RUNPOD_PREVIEWS.md). They come from the already completed GPU run, rather than the synthetic verification described below. That archival path does not establish a live MLflow/publisher connection.
+
 Selection, real-model inference, complete-batch MLflow logging, immutable snapshot export, image import/readback and the dashboard gallery are implemented and verified together on localhost. The verification uses clearly labelled synthetic fixtures and untrained weights. It is not evidence of manga training or colorization quality.
 
-The repository still needs its real manga trainer and approved applied split. No production preview pool, trained manga checkpoint, paid GPU job or background publisher is created by this setup. The hook consumes the trainer's explicit validation IDs and deterministic aligned loader; it never invents a train/validation split or takes random rows from the whole dataset. A final test preview set requires explicit `split="test", allow_final_test=True` and should be used only after model/preprocessing choices are frozen.
+For live runs, connect the separate real manga trainer and its applied split to these hooks. The hook setup itself creates no production preview pool, trained checkpoint, paid GPU job or background publisher. It consumes the trainer's explicit validation IDs and deterministic aligned loader; it never invents a train/validation split or takes random rows from the whole dataset. A final test preview set requires explicit `split="test", allow_final_test=True` and should be used only after model/preprocessing choices are frozen.
 
 ## Install
 
