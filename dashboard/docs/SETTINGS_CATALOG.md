@@ -7,8 +7,10 @@ The `/settings` page imports all 100 entries from the JSON companion to **Manga 
 - UI: `components/SettingsCatalog.tsx`; route: `app/settings/page.tsx`.
 - Entry: **Settings catalog** in the dashboard header, available independently of experiment loading.
 
-The default view highlights 12 essential settings; all 100 are available in seven expandable categories. Search matches stable keys, categories, defaults, constraints, status and explanations. Category and status filters combine with search. Documented plans, proposed defaults, future extensions, verified source values, and required unset values retain their source status.
+The default view presents seven illustrated, color-coded categories. Selecting a category opens its settings; View all shows the complete catalog. Search matches stable keys, categories, defaults, constraints, status and explanations. Status filtering combines with search. Detailed constraints, stable keys, types and status provenance are available under each setting’s Details disclosure. All 100 original settings and their source values are preserved. The page has no full-width brand header; navigation, source links and downloads are kept compact.
+
+Category illustrations are generated with the built-in ImageGen tool, saved as transparent WebP assets under `public/settings/illustrations/`. Final prompts and asset mapping are in `docs/settings-illustrations.json`. Color is accompanied by category names and explanatory image text; it is never the only category signal.
 
 This page is a reference catalog, not an executable training configuration or training control panel. It does not mutate saved architectures, run configurations, data, or cloud resources.
 
-For updates, replace both JSON copies and the Markdown download from the same reviewed source revision; update the pinned source URL and provenance in the UI and this document. Verify 100 unique keys and identical source/download data, run TypeScript/build checks, and exercise search, filters, category expansion, downloads and dashboard navigation in a browser.
+For updates, replace both JSON copies and the Markdown download from the same reviewed source revision; update the pinned source URL and provenance in the UI and this document. Verify 100 unique keys and identical source/download data, run TypeScript/build checks, and exercise search, filters, category navigation, Details disclosures, downloads and dashboard navigation in a browser.

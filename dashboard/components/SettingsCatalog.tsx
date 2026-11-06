@@ -1,52 +1,57 @@
 'use client';
 
 import {useState} from 'react';
+import type {CSSProperties} from 'react';
 import Link from 'next/link';
-import {ArrowLeft, ArrowUpRight, BookOpen, ChevronDown, Download, Layers3, Search, X} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, ChevronRight, Download, Search, X} from 'lucide-react';
 import catalog from '@/lib/project-settings.json';
 
-type Setting = typeof catalog.settings[number];
+export type Setting = typeof catalog.settings[number];
 const source = 'https://github.com/C171017/ecs174a-final-project/blob/7d25bc208047bf0ae503dabffa55c3ffc5ef328b/docs/manga/Manga%20colorization%20-%20settings%20catalog.md';
-const categories = Array.from(new Set(catalog.settings.map(s => s.category)));
-const statusLabels: Record<string,string> = {documented_architecture_plan:'Documented plan',proposed_default:'Proposed default',future_extension:'Future extension',required_unset:'Required · unset',verified_source:'Verified source'};
-const essentials = ['model.channels','model.kernel_sizes','model.hidden_activation','model.output_activation','data.spatial_mode','data.batch_size','loss.kind','optim.name','optim.learning_rate','train.epochs','data.revision','data.split_manifest'];
-const names: Record<string,string> = {'optim.name':'Optimizer','loss.kind':'Loss function','data.spatial_mode':'Input size policy','data.revision':'Dataset revision','train.epochs':'Training epochs','model.channels':'Channel widths'};
+const sections = [
+  {id:'architecture',category:'Architecture',title:'Architecture',description:'How the network sees and transforms an image.',short:'Shape the network',color:'#5664c0',soft:'#eef0fc',image:'architecture.webp',alt:'A grayscale manga image passes through stacked feature layers and emerges in color.'},
+  {id:'data',category:'Data and preprocessing',title:'Data & images',description:'Prepare, crop and organize the images it learns from.',short:'Prepare the images',color:'#227f80',soft:'#e9f5f1',image:'data.webp',alt:'Paired grayscale and colored manga panels with a shared crop frame.'},
+  {id:'loss',category:'Loss',title:'Loss & error',description:'Decide how a prediction is compared with its target.',short:'Measure the difference',color:'#b66651',soft:'#fbefea',image:'loss.webp',alt:'Predicted and reference colors compared with a magnifier and color swatches.'},
+  {id:'optimization',category:'Optimization and stopping',title:'Learning & training',description:'Set the learning pace and decide when to stop.',short:'Guide the learning',color:'#a27624',soft:'#fcf4e1',image:'optimization.webp',alt:'Steps descend a curved landscape toward a low-error valley.'},
+  {id:'hardware',category:'Execution and reproducibility',title:'Hardware & repeatability',description:'Choose the device, precision and reproducibility settings.',short:'Run it consistently',color:'#95609e',soft:'#f5edf7',image:'hardware.webp',alt:'A workstation and graphics chip beside matching patterns and a repeat arrow.'},
+  {id:'evaluation',category:'Evaluation, logging and inference',title:'Evaluation & output',description:'Check results, save progress and produce colored images.',short:'Check the results',color:'#638148',soft:'#f0f5e8',image:'evaluation.webp',alt:'Input, predicted and reference manga images with a quality check.'},
+  {id:'future',category:'Later architecture experiments',title:'Future experiments',description:'Explore larger models, encoders and skip connections.',short:'Explore what comes next',color:'#3f829e',soft:'#eaf4f9',image:'future.webp',alt:'An encoder-decoder network with U-shaped feature layers and skip connections.'},
+];
+type Section = typeof sections[number];
+const statusLabels: Record<string,string> = {documented_architecture_plan:'Planned',proposed_default:'Proposed',future_extension:'Future',required_unset:'Required',verified_source:'Pinned'};
+const fullStatus: Record<string,string> = {documented_architecture_plan:'Documented architecture plan',proposed_default:'Proposed default',future_extension:'Future extension',required_unset:'Required and not yet set',verified_source:'Verified source'};
+const names: Record<string,string> = {'optim.name':'Optimizer','loss.kind':'Loss function','data.spatial_mode':'Image size policy','data.revision':'Dataset revision','train.epochs':'Training epochs','model.channels':'Channel widths','model.kernel_sizes':'Kernel sizes','model.hidden_activation':'Hidden activation','model.output_activation':'Output activation','runtime.seed':'Random seed','data.resize_hw':'Resize dimensions','data.crop_hw':'Crop dimensions','eval.track':'Evaluation track','logging.run_name':'Run name'};
 const label = (key:string) => names[key] || key.split('.').at(-1)!.split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-const display = (value:Setting['default']) => value === null ? 'Not set / inactive' : typeof value === 'string' ? value : JSON.stringify(value);
+const display = (value:Setting['default']) => value === null ? 'Not set' : Array.isArray(value) ? value.join(' · ') : typeof value === 'boolean' ? value ? 'On' : 'Off' : String(value);
+const theme = (section:Section):CSSProperties => ({'--section-color':section.color,'--section-soft':section.soft} as CSSProperties);
+const count = (section:Section) => catalog.settings.filter(s=>s.category===section.category).length;
 
-function SettingCard({setting:s, compact=false}:{setting:Setting;compact?:boolean}) {
-  return <article className={`setting-card ${compact?'compact':''}`} id={`setting-${s.key}`}>
-    <div className="setting-card-top"><h3>{label(s.key)}</h3><span className={`setting-status ${s.status}`}>{statusLabels[s.status]}</span></div>
-    <code className="setting-key">{s.key}</code>
-    <div className="setting-default"><span>{s.status==='required_unset'?'REQUIRED VALUE':'CATALOG VALUE'}</span><strong>{display(s.default)}</strong><small>{s.type}</small></div>
+function SettingCard({setting:s,section}:{setting:Setting;section:Section}) {
+  return <article className="setting-card" style={theme(section)} id={`setting-${s.key}`}>
+    <div className="setting-card-top"><h3>{label(s.key)}</h3><span className={`setting-status ${s.status}`} title={fullStatus[s.status]}>{statusLabels[s.status]}</span></div>
+    <strong className={`setting-value ${s.default===null?'unset':''}`}>{display(s.default)}</strong>
     <p>{s.effect}</p>
-    <div className="setting-constraints"><b>Choices & constraints</b><span>{s.choices_or_constraints}</span></div>
+    <details className="setting-details"><summary>Details<ChevronRight size={13}/></summary><div><code>{s.key}</code><span className="setting-type">{s.type}</span><b>Choices & constraints</b><p>{s.choices_or_constraints}</p><small>{fullStatus[s.status]} · Training control not connected</small></div></details>
   </article>;
 }
 
 export default function SettingsCatalog() {
-  const [query,setQuery]=useState(''),[category,setCategory]=useState('all'),[status,setStatus]=useState('all'),[view,setView]=useState<'essentials'|'all'>('essentials');
-  const [expanded,setExpanded]=useState<string[]>([categories[0]]),[collapsedMatches,setCollapsedMatches]=useState<string[]>([]);
-  const filtering=Boolean(query.trim())||category!=='all'||status!=='all';
-  const matching=catalog.settings.filter(s=>(category==='all'||s.category===category)&&(status==='all'||s.status===status)&&`${s.key} ${s.category} ${s.effect} ${s.choices_or_constraints} ${display(s.default)} ${statusLabels[s.status]}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const showAll=view==='all'||filtering;
-  function reset(){setQuery('');setCategory('all');setStatus('all');setCollapsedMatches([]);}
-  return <main>
-    <header className="topbar"><Link className="brand catalog-brand" href="/"><span className="brand-mark"><Layers3 size={20}/></span><b>Manga Lab</b><span className="course">ECS 174A</span></Link><Link className="button" href="/"><ArrowLeft size={15}/>Back to lab</Link></header>
-    <div className="catalog-shell">
-      <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><Link href="/">Manga Lab</Link><span>/</span><span aria-current="page">Settings catalog</span></nav>
-      <div className="catalog-heading"><div><span className="tiny-label">EXPERIMENT REFERENCE</span><h1>Settings catalog<span>100</span></h1><p>Understand every choice behind your manga colorization experiments.</p></div><div className="catalog-downloads"><a className="button" href="/settings/manga-settings-catalog.json" download><Download size={14}/>JSON</a><a className="button" href="/settings/catalog.md" download><Download size={14}/>Markdown</a></div></div>
-      <div className="catalog-note"><BookOpen size={19}/><div><b>A reference for your next experiment</b><p>Values below are documented plans or proposed defaults, not active training settings. Training controls are not connected yet; future extensions require implementation. Saved runs keep their own configuration.</p></div></div>
-      <div className="catalog-summary"><span><b>1 → 16 → 16 → 3</b>Planned channels</span><span><b>3 convolutions</b>Derived from the channel list</span><span><b>7 categories</b>From architecture to inference</span><a href={source} target="_blank" rel="noreferrer">Source · 7d25bc2<ArrowUpRight size={13}/></a></div>
-      <div className="catalog-toolbar"><div className="catalog-search"><Search size={16}/><input aria-label="Search settings" placeholder="Search settings, values, or explanations…" value={query} onChange={e=>{setQuery(e.target.value);setCollapsedMatches([]);}}/>{query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={14}/></button>}</div><select aria-label="Filter by category" value={category} onChange={e=>{setCategory(e.target.value);setCollapsedMatches([]);}}><option value="all">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select><select aria-label="Filter by status" value={status} onChange={e=>{setStatus(e.target.value);setCollapsedMatches([]);}}><option value="all">All statuses</option>{Object.entries(statusLabels).map(([id,name])=><option value={id} key={id}>{name}</option>)}</select></div>
-      <div className="catalog-viewbar"><div className="catalog-tabs" aria-label="Catalog view"><button className={!showAll?'active':''} aria-pressed={!showAll} onClick={()=>{reset();setView('essentials');}}>Start here<span>12</span></button><button className={showAll?'active':''} aria-pressed={showAll} onClick={()=>setView('all')}>All settings<span>{catalog.settings.length}</span></button></div><span aria-live="polite">{filtering?`${matching.length} of 100 settings`:showAll?'Browse all 100 settings':'The first decisions to review'}</span></div>
-      {!showAll?<><div className="catalog-section-intro"><h2>Start with the essentials</h2><p>Review the baseline and training budget, then explore the full catalog. Convolution count follows the channel list; it is not a separate setting.</p></div><div className="catalog-essentials">{essentials.map(key=><SettingCard key={key} setting={catalog.settings.find(s=>s.key===key)!} compact/>)}</div><button className="catalog-browse button" onClick={()=>setView('all')}>Explore all 100 settings<ArrowUpRight size={15}/></button></>:
-      <div className="catalog-groups">{matching.length===0?<div className="catalog-empty"><Search size={26}/><h2>No matching settings</h2><p>Try a setting name such as learning rate, channels, or checkpoint.</p><button onClick={reset}>Clear filters</button></div>:categories.map(c=>{
-        const items=matching.filter(s=>s.category===c);if(!items.length)return null;
-        const open=filtering?!collapsedMatches.includes(c):expanded.includes(c),id=`category-${categories.indexOf(c)}`;
-        return <section className="catalog-group" key={c}><button className="catalog-group-toggle" aria-expanded={open} aria-controls={id} onClick={()=>filtering?setCollapsedMatches(prev=>open?[...prev,c]:prev.filter(v=>v!==c)):setExpanded(prev=>open?prev.filter(v=>v!==c):[...prev,c])}><span>{c}<small>{items.length} {items.length===1?'setting':'settings'}</small></span><ChevronDown size={18} className={open?'open':''}/></button>{open&&<div id={id} className="catalog-group-items">{items.map(s=><SettingCard key={s.key} setting={s}/>)}</div>}</section>;
-      })}</div>}
-      <footer className="catalog-footer"><span>Catalog prepared November 5, 2026 · 100 settings · source 7d25bc2</span><a href={source} target="_blank" rel="noreferrer">Read the source document<ArrowUpRight size={12}/></a></footer>
+  const [query,setQuery]=useState(''),[active,setActive]=useState<string|null>(null),[status,setStatus]=useState('all');
+  const selected=sections.find(s=>s.id===active);
+  const searching=Boolean(query.trim());
+  const showSettings=active!==null||searching;
+  const matching=catalog.settings.filter(s=>(!selected||s.category===selected.category)&&(status==='all'||s.status===status)&&`${s.key} ${label(s.key)} ${s.category} ${s.effect} ${s.choices_or_constraints} ${display(s.default)} ${fullStatus[s.status]}`.toLowerCase().includes(query.trim().toLowerCase()));
+  function choose(id:string|null){setActive(id);setQuery('');setStatus('all');window.scrollTo({top:0,behavior:'instant'});}
+  function reset(){setQuery('');setStatus('all');}
+  return <main className="visual-settings">
+    <div className="settings-wrap">
+      <nav className="settings-nav" aria-label="Breadcrumb"><Link href="/" aria-label="Back to Manga Lab"><ArrowLeft size={15}/>Manga Lab</Link>{showSettings&&<><ChevronRight size={12}/><button onClick={()=>choose(null)}>Settings</button></>}</nav>
+      <div className="settings-title-row"><div><h1>{selected?selected.title:searching?'Find a setting':active==='all'?'All settings':'Settings'}</h1><p>{selected?selected.description:showSettings?'Reference values for your experiment.':'Choose a part of your experiment.'}</p></div><span className="settings-total">{selected?count(selected):100} settings</span></div>
+      {selected&&<div className="section-banner" style={theme(selected)}><img src={`/settings/illustrations/${selected.image}`} alt={selected.alt}/><div><span className="section-dot"/><p>{selected.short}</p><small>{selected.id==='future'?'Future features · not connected to training':'Reference values · not connected to training'}</small></div></div>}
+      <div className="settings-tools"><label className="settings-search"><Search size={17}/><input aria-label="Search settings" placeholder={selected?`Search ${selected.title.toLowerCase()}…`:'Search all 100 settings…'} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={15}/></button>}</label>{showSettings?<><select aria-label="Filter by status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{Object.entries(fullStatus).map(([id,text])=><option key={id} value={id}>{text}</option>)}</select><button className="settings-overview-button" onClick={()=>choose(null)}>All sections</button></>:<button className="settings-all-button" onClick={()=>choose('all')}>View all<ChevronRight size={15}/></button>}</div>
+      {!showSettings?<div className="section-grid">{sections.map((section,i)=><button className={`section-card ${section.id==='future'?'future-card':''}`} style={theme(section)} key={section.id} onClick={()=>choose(section.id)} aria-label={`${section.title}, ${count(section)} settings`}><div className="section-art"><img src={`/settings/illustrations/${section.image}`} alt={section.alt}/></div><div className="section-card-copy"><div className="section-eyebrow"><span>0{i+1}</span><span>{count(section)} settings</span></div><h2>{section.title}</h2><p>{section.short}</p><span className="section-open"><ChevronRight size={19}/></span></div></button>)}</div>:
+      <div className="settings-results"><div className="settings-result-count" aria-live="polite">{matching.length} {matching.length===1?'setting':'settings'}{searching?' found':''}</div>{matching.length===0?<div className="settings-empty"><Search size={25}/><h2>No matching settings</h2><button onClick={reset}>Clear filters</button></div>:sections.filter(section=>matching.some(s=>s.category===section.category)).map(section=><section className="settings-category" key={section.id} style={theme(section)} aria-label={section.title}>{!selected&&<div className="settings-category-heading"><img src={`/settings/illustrations/${section.image}`} alt=""/><div><h2>{section.title}</h2><p>{section.short}</p></div></div>}<div className="setting-grid">{matching.filter(s=>s.category===section.category).map(s=><SettingCard key={s.key} setting={s} section={section}/>)}</div></section>)}</div>}
+      <footer className="settings-foot"><span>Reference catalog · training controls not connected</span><details><summary>Source & downloads</summary><div><a href={source} target="_blank" rel="noreferrer">Source document<ArrowUpRight size={12}/></a><a href="/settings/manga-settings-catalog.json" download><Download size={12}/>JSON</a><a href="/settings/catalog.md" download><Download size={12}/>Markdown</a></div></details></footer>
     </div>
   </main>;
 }
