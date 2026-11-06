@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "architectures": [
+    {
+      "id": "cnn-3-bias-v1",
+      "name": "Three-convolution CNN with biases",
+      "createdAt": "2026-11-06T06:11:13.291Z",
+      "status": "implemented",
+      "description": "Spatially preserving 1\u219216\u219216\u21923 CNN implemented by the environment diagnostic. Architecture implementation exists; no manga training or validation is claimed.",
+      "loss": "Pixelwise MSE against the aligned original RGB image",
+      "receptiveField": 7,
+      "source": "runpod/check_environment.py at 6576d79; Conv2d bias=True, float32, linear output",
+      "coreML": "Not converted or checked",
+      "nodes": [
+        {
+          "id": "input",
+          "label": "Grayscale",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ],
+          "description": "One intensity value at each pixel. Input and RGB target must be spatially aligned."
+        },
+        {
+          "id": "conv1",
+          "label": "Convolution 01",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 1,
+          "bias": true,
+          "description": "Learns 16 local feature responses from grayscale neighborhoods. Padding preserves height and width."
+        },
+        {
+          "id": "relu1",
+          "label": "ReLU 01",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0,
+          "description": "Applies max(0, x) independently. Adds nonlinearity; no learned parameters."
+        },
+        {
+          "id": "conv2",
+          "label": "Convolution 02",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true,
+          "description": "Combines the 16 feature channels into 16 new local feature responses."
+        },
+        {
+          "id": "relu2",
+          "label": "ReLU 02",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0,
+          "description": "Keeps positive responses and sets negative responses to zero."
+        },
+        {
+          "id": "conv3",
+          "label": "Convolution 03",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true,
+          "description": "Linear three-channel output; no final activation. The diagnostic compares float32 values using MSE."
+        },
+        {
+          "id": "output",
+          "label": "RGB prediction",
+          "type": "output",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "description": "Continuous RGB predictions. MSE compares these with the aligned color target; backpropagation adjusts convolution weights."
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "conv1",
+          "kind": "flow"
+        },
+        {
+          "from": "conv1",
+          "to": "relu1",
+          "kind": "flow"
+        },
+        {
+          "from": "relu1",
+          "to": "conv2",
+          "kind": "flow"
+        },
+        {
+          "from": "conv2",
+          "to": "relu2",
+          "kind": "flow"
+        },
+        {
+          "from": "relu2",
+          "to": "conv3",
+          "kind": "flow"
+        },
+        {
+          "from": "conv3",
+          "to": "output",
+          "kind": "flow"
+        }
+      ],
+      "parentId": "cnn-3-v1"
+    }
+  ],
+  "runs": []
+}
