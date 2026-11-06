@@ -7,6 +7,7 @@ Run on both machines with identical arguments for a controlled comparison.
 import argparse
 import json
 import platform
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +21,8 @@ def main():
     parser.add_argument("--steps", type=int, default=50)
     parser.add_argument("--warmup", type=int, default=10)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--mlflow", action="store_true", help="Record a diagnostic-only MLflow run after timing")
+    parser.add_argument("--tracking-uri", help="Optional MLflow URI; otherwise use the local project store")
     args = parser.parse_args()
     if min(args.size, args.batch, args.steps) < 1 or args.warmup < 0:
         parser.error("Size, batch, and steps must be positive; warmup cannot be negative")
@@ -99,6 +102,15 @@ def main():
         if args.device == "cuda" else None,
         "scope": "GPU-resident synthetic data; excludes loading, validation and saving",
     }
+    if args.mlflow:
+        # Logging is outside the measured region and cannot turn a hardware
+        # diagnostic into a manga-quality experiment or interrupt its output.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        try:
+            from manga_tracking.logger import log_diagnostic
+            result["mlflow_run_id"] = log_diagnostic(result, uri=args.tracking_uri)
+        except Exception as error:
+            print(f"MLflow diagnostic logging failed ({type(error).__name__}); benchmark result is retained.", file=sys.stderr)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

@@ -1,0 +1,40 @@
+name: Import experiment snapshots into Manga Lab
+
+on:
+  push:
+    branches: [experiment-results]
+    paths: ['experiments/exports/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manga-lab-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out importer from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source
+          persist-credentials: false
+      - name: Check out published snapshots
+        uses: actions/checkout@v4
+        with:
+          ref: experiment-results
+          path: published
+          sparse-checkout: experiments/exports
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Import and verify persisted snapshots
+        working-directory: source
+        env:
+          MANGA_LAB_TOKEN: ${{ secrets.MANGA_LAB_TOKEN }}
+        run: python -m manga_tracking import --directory ../published/experiments/exports

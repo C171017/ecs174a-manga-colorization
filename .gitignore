@@ -16,6 +16,8 @@ secrets*
 .netrc
 # Environments, dependencies, caches and builds
 .venv/
+.venv-*/
+.training-state/
 venv/
 env/
 __pycache__/
@@ -25,7 +27,7 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 .cache/
-node_modules/
+node_modules
 build/
 dist/
 *.egg-info/
@@ -76,6 +78,7 @@ runs/
 *.db
 *.db-*
 *.sqlite
+*.sqlite-*
 *.sqlite3
 *.sqlite3-*
 # Course archive material never belongs in this repository
@@ -93,3 +96,14 @@ cifar10*.py
 *.mov
 *.wav
 *.srt
+
+# Manga Lab local runtime state
+.next/
+.vinext/
+.wrangler/
+.sites-runtime/
+*.tsbuildinfo
+next-env.d.ts
+.dev.vars*
+.agents/
+.codex/

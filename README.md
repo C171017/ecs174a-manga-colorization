@@ -13,6 +13,10 @@ Private final-project repository for paired grayscale-to-color manga experiments
 | `output/dataset-audit/metrics.json` | Small measured audit summary; image outputs excluded |
 | `Manga colorization - *.md` | Workflow, research, audit findings and proposed split decisions |
 | `output/submissions/` | Original one-page project proposal only |
+| `dashboard/` | Existing Manga Lab source, versioned architecture/run contract, and image/import APIs |
+| `architectures/` | Versioned architecture descriptions; implemented diagnostic CNN is distinct from the proposal |
+| `manga_tracking/` | MLflow logger, immutable bundle exporter, isolated Git publisher, and dashboard importer |
+| `docs/TRACKING.md` | Training hooks, synchronization commands, verification, and remaining activation step |
 
 ## Environment
 
@@ -72,6 +76,19 @@ Use `--device mps` or `--device cuda` with an appropriate environment for hardwa
 
 ## Synchronization and next integration
 
-GitHub holds code, small manifests/configurations and findings. Datasets, weights, large artifacts, local MLflow databases and credentials stay outside Git. MLflow and the **existing Manga Lab dashboard** are selected; automatic result publishing and dashboard integration are deferred until after this synchronization. The dashboard handoff remains on the other Mac. No replacement dashboard is added.
+GitHub holds code, small manifests/configurations and findings. Datasets, weights, large artifacts, local MLflow databases and credentials stay outside Git. The **existing Manga Lab dashboard** is included under `dashboard/`, with the MLflow publishing/import setup described below. No replacement dashboard is added.
 
 This repository imports no unrelated coursework or history from the older public `ecs174a-final-project` repository. Original working folders and running jobs are left untouched.
+
+## MLflow and Manga Lab
+
+The initial push has been pulled into the dashboard Mac's new checkout. The existing Manga Lab source is now under `dashboard/`; its original checkout and hosted Site identity are preserved. The training adapter and GitHub-based publishing/import workflow are implemented. See [tracking setup](docs/TRACKING.md).
+
+```sh
+python -m pip install -r requirements-tracking.lock.txt
+python -m manga_tracking --help
+```
+
+The optional `--mlflow` flag on `runpod/check_environment.py` records a separate hardware diagnostic after timing; it cannot publish as a training-quality result. A real manga trainer still needs to be implemented and call the provided `MangaRun` hooks.
+
+Training writes to a local MLflow store. A separate publisher exports small immutable snapshots to `experiment-results`; GitHub Actions imports them into the existing private dashboard and reads them back. The required `MANGA_LAB_TOKEN` repository secret is configured after explicit owner approval. Local end-to-end verification uses labelled synthetic records; hosted bootstrap imports register the actual implemented architecture without inventing training results.

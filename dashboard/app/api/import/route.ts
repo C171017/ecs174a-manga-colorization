@@ -1,0 +1,18 @@
+import {bundleSchema} from '@/lib/contract';
+import {db,hash,seed,mutationGuard} from '@/lib/server';
+export async function POST(request:Request){const denied=mutationGuard(request);if(denied)return denied;try {
+ if(!request.headers.get('content-type')?.includes('application/json'))return Response.json({error:'Expected application/json'},{status:415});
+ const text=await request.text();if(text.length>8_000_000)return Response.json({error:'Import exceeds 8 MB'},{status:413});
+ const parsed=bundleSchema.safeParse(JSON.parse(text));if(!parsed.success)return Response.json({error:parsed.error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('; ')},{status:400});
+ const b=parsed.data;await seed();const d=db(),now=new Date().toISOString(),statements:D1PreparedStatement[]=[];
+ const as=(await d.prepare('SELECT id,hash FROM architectures').all()).results as {id:string;hash:string}[];const rs=(await d.prepare('SELECT id,hash,payload FROM runs').all()).results as {id:string;hash:string;payload:string}[];
+ const knownA=new Map(as.map(a=>[a.id,a.hash])),knownR=new Map(rs.map(r=>[r.id,r.hash]));
+ if(new Set(b.architectures.map(a=>a.id)).size!==b.architectures.length||new Set(b.runs.map(r=>r.id)).size!==b.runs.length)throw new Error('Duplicate IDs in import');
+ for(const a of b.architectures){const digest=await hash(a);if(knownA.has(a.id)&&knownA.get(a.id)!==digest)throw new Error(`Architecture ${a.id} is immutable. Save changes with a new ID.`);if(!knownA.has(a.id)){statements.push(d.prepare('INSERT INTO architectures (id,hash,payload,created_at) VALUES (?,?,?,?)').bind(a.id,digest,JSON.stringify(a),now));knownA.set(a.id,digest);}}
+ for(const a of b.architectures)if(a.parentId&&!knownA.has(a.parentId))throw new Error(`Unknown parent architecture ${a.parentId}`);
+ const allRuns=new Map([...rs.map(r=>[r.id,JSON.parse(r.payload)] as const),...b.runs.map(r=>[r.id,r] as const)]);
+ for(const r of b.runs){const seen=new Set<string>([r.id]);let ancestor=r.previousSnapshotId;while(ancestor){if(seen.has(ancestor))throw new Error('Run snapshot history cannot contain cycles');seen.add(ancestor);const prev=allRuns.get(ancestor);if(!prev)throw new Error('Previous run snapshot does not exist');ancestor=prev.previousSnapshotId;}if(!knownA.has(r.architectureId))throw new Error(`Unknown architecture ${r.architectureId}`);if(r.previousSnapshotId){const prev=allRuns.get(r.previousSnapshotId);if(!prev||prev.runId!==r.runId||prev.architectureId!==r.architectureId||prev.id===r.id||Date.parse(prev.createdAt)>Date.parse(r.createdAt))throw new Error('Previous snapshot must belong to the same run and architecture');}if([...allRuns.values()].some(p=>p.runId===r.runId&&p.architectureId!==r.architectureId))throw new Error('A run cannot change architecture');const digest=await hash(r);if(knownR.has(r.id)&&knownR.get(r.id)!==digest)throw new Error(`Run snapshot ${r.id} is immutable. Import a new snapshot ID.`);if(!knownR.has(r.id))statements.push(d.prepare('INSERT INTO runs (id,run_id,architecture_id,hash,payload,created_at) VALUES (?,?,?,?,?,?)').bind(r.id,r.runId,r.architectureId,digest,JSON.stringify(r),now));}
+ if(b.currentVersionId){if(!knownA.has(b.currentVersionId))throw new Error('Current version does not exist');statements.push(d.prepare("INSERT INTO settings (key,value) VALUES ('current',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(b.currentVersionId));}
+ statements.push(d.prepare("INSERT INTO settings (key,value) VALUES ('lastImportAt',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(now));await d.batch(statements);
+ return Response.json({ok:true,savedAt:now});
+ }catch(e){return Response.json({error:e instanceof Error?e.message:'Import failed'},{status:400});}}

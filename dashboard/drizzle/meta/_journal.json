@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1793594577067,
+      "tag": "0000_past_hedge_knight",
+      "breakpoints": true
+    }
+  ]
+}
