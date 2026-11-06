@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState,useRef} from 'react';
+import Link from 'next/link';
 import {Layers3,ArrowUpRight,ChevronRight,GitBranch,Upload,Download,Plus,X,RefreshCw,Check,Clock,SlidersHorizontal,Image as ImageIcon,Activity,Database,Box,Copy,CheckCircle2} from 'lucide-react';
 import ArchitectureScene from './ArchitectureScene';
 import {Architecture,Run,Saved,parameters,totalParameters,baseline} from '@/lib/contract';
@@ -24,7 +25,7 @@ export default function Lab(){
  async function upload(files:FileList|null){if(!files)return;setBusy(true);try{for(const f of Array.from(files)){const r=await fetch('/api/assets',{method:'POST',headers:{'Content-Type':f.type},body:f}),j:any=await r.json();if(!r.ok)throw new Error(j.error);setUploaded(v=>[...v,{name:f.name,url:j.url}]);}setNotice('Images saved. Use their URLs in a run snapshot.');}catch(e){setError(String(e));}finally{setBusy(false);}}
  const compare=data?.architectures.find(x=>x.id===other);
  return <main>
- <header className="topbar"><div className="brand"><span className="brand-mark"><Layers3 size={20}/></span><b>Manga Lab</b><span className="course">ECS 174A</span></div><div className="top-actions"><button className="quiet sync-pill" onClick={()=>open('sync')}><span className="status-dot"/>Manual updates<ChevronRight size={13}/></button><button className="quiet" onClick={()=>open('compare')} disabled={!a}><GitBranch size={15}/>Compare</button><button className="primary" onClick={()=>open('import')}><Upload size={15}/>Import experiment</button></div></header>
+ <header className="topbar"><div className="brand"><span className="brand-mark"><Layers3 size={20}/></span><b>Manga Lab</b><span className="course">ECS 174A</span></div><div className="top-actions"><Link href="/settings" className="button project-settings-link"><SlidersHorizontal size={15}/>Settings catalog</Link><button className="quiet sync-pill" onClick={()=>open('sync')}><span className="status-dot"/>Manual updates<ChevronRight size={13}/></button><button className="quiet" onClick={()=>open('compare')} disabled={!a}><GitBranch size={15}/>Compare</button><button className="primary" onClick={()=>open('import')}><Upload size={15}/>Import experiment</button></div></header>
  {error&&!modal&&<div className="error" role="alert">{error}<button onClick={refresh}>Retry</button></div>}
  {!a||!data?<div className="loading"><Layers3 size={30}/><p>{error?'Saved experiments are unavailable.':'Opening your experiment workspace…'}</p></div>:<>
  <div className="workspace-bar"><div className="version-select"><span className="tiny-label">VERSION</span><select aria-label="Architecture version" value={version} onChange={e=>{setVersion(e.target.value);setRunId('');setSelected('');}}>{data.architectures.map(v=><option key={v.id} value={v.id}>{v.name}{v.id===data.currentVersionId?' · current':''}</option>)}</select><span className="badge">{a.status}</span></div><div className="workspace-actions"><span className="saved-note"><Check size={13}/>Saved {date(a._savedAt)}</span><button className="quiet" onClick={()=>open('new')}><Plus size={15}/>New version</button></div></div>
