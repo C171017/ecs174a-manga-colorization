@@ -5,6 +5,7 @@ import type {CSSProperties} from 'react';
 import Link from 'next/link';
 import {ArrowLeft, ArrowUpRight, ChevronRight, Download, Search, X} from 'lucide-react';
 import catalog from '@/lib/project-settings.json';
+import SettingVisual from './SettingVisual';
 
 export type Setting = typeof catalog.settings[number];
 const source = 'https://github.com/C171017/ecs174a-final-project/blob/7d25bc208047bf0ae503dabffa55c3ffc5ef328b/docs/manga/Manga%20colorization%20-%20settings%20catalog.md';
@@ -29,7 +30,7 @@ const count = (section:Section) => catalog.settings.filter(s=>s.category===secti
 function SettingCard({setting:s,section}:{setting:Setting;section:Section}) {
   return <article className="setting-card" style={theme(section)} id={`setting-${s.key}`}>
     <div className="setting-card-top"><h3>{label(s.key)}</h3><span className={`setting-status ${s.status}`} title={fullStatus[s.status]}>{statusLabels[s.status]}</span></div>
-    <strong className={`setting-value ${s.default===null?'unset':''}`}>{display(s.default)}</strong>
+    <div className="setting-visual-value"><div className="setting-symbol-wrap"><SettingVisual settingKey={s.key}/></div><strong className={`setting-value ${s.default===null?'unset':''} ${display(s.default).length>20?'long-value':display(s.default).length>12?'compact-value':''}`}>{display(s.default)}</strong></div>
     <p>{s.effect}</p>
     <details className="setting-details"><summary>Details<ChevronRight size={13}/></summary><div><code>{s.key}</code><span className="setting-type">{s.type}</span><b>Choices & constraints</b><p>{s.choices_or_constraints}</p><small>{fullStatus[s.status]} · Training control not connected</small></div></details>
   </article>;

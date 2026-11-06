@@ -88,3 +88,22 @@
 @media(max-width:760px){.settings-wrap{padding:20px 20px 12px}.settings-title-row{margin:21px 0}.settings-title-row h1{font-size:29px}.section-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.section-art{height:153px;padding:7px 10px}.future-card .section-art{width:180px}.future-card .section-card-copy{padding:18px}.future-card .section-open{display:none}.section-banner{padding:10px 18px;gap:15px}.section-banner img{width:180px;height:122px}.section-banner p{font-size:15px}.settings-tools{gap:8px}.settings-tools>select{max-width:155px;font-size:10px}.settings-overview-button{font-size:10px}.project-settings-link{font-size:11px;padding:7px}}
 @media(max-width:480px){.settings-wrap{padding:18px 15px 10px}.settings-title-row h1{font-size:28px}.settings-title-row p{font-size:12px}.settings-total{font-size:9px;padding:6px 8px}.settings-tools{flex-wrap:wrap;margin-bottom:19px}.settings-search{flex-basis:70%}.settings-tools>select{flex:1;max-width:none}.settings-all-button,.settings-overview-button{font-size:10px}.section-grid{gap:12px}.section-card{border-radius:11px}.section-art{height:114px;padding:6px}.section-card-copy{padding:12px 12px 15px}.section-eyebrow{font-size:8px;margin-bottom:7px}.section-eyebrow>span:first-child{font-size:9px}.section-card h2{font-size:14px;margin-right:0;line-height:1.4}.section-card p{font-size:10px;margin-right:0}.section-open{display:none}.future-card .section-art{width:132px;height:115px;padding:6px}.future-card .section-card-copy{padding:15px}.future-card .section-eyebrow{gap:12px}.future-card{min-height:115px}.section-banner{padding:10px 12px;gap:8px;min-height:120px}.section-banner img{width:130px;height:100px}.section-banner p{font-size:13px}.section-banner small{font-size:9px;line-height:1.8;padding-left:0}.section-banner .section-dot{display:none}.setting-grid{grid-template-columns:1fr}.setting-card{padding:18px 18px 0}.settings-foot{gap:15px;font-size:9px}.settings-foot>span{max-width:200px}.settings-foot details>div{flex-direction:column;gap:10px}.settings-foot a{justify-content:flex-end}.project-settings-link{max-width:100px;line-height:1.3}}
 @media(prefers-reduced-motion:reduce){.section-card,.setting-details summary svg{transition:none}.section-card:hover{transform:none}}
+
+/* Per-setting concept diagrams */
+.setting-visual-value{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(80px,1fr);align-items:center;gap:14px;margin:-3px 0 15px;min-height:89px}
+.setting-symbol-wrap{min-width:0;padding:5px 0;background:var(--section-soft);border-radius:8px;overflow:hidden}
+.setting-symbol{display:block;width:100%;height:auto;color:var(--section-color);overflow:visible}
+.setting-symbol text{font:10px var(--mono);fill:currentColor;stroke:none;letter-spacing:-.15px}
+.setting-symbol .sv-soft{fill:currentColor;fill-opacity:.07}
+.setting-symbol .sv-strong{fill:currentColor;fill-opacity:.22}
+.setting-symbol .sv-fill{fill:currentColor}
+.setting-symbol .sv-surface{fill:#fff}
+.setting-symbol .sv-muted{opacity:.35}
+.setting-symbol .sv-dashed{stroke-dasharray:3 4}
+.setting-symbol .sv-thin{stroke-width:1.2}
+.setting-visual-value .setting-value{margin:0;font-size:20px;line-height:1.6;letter-spacing:-.8px;text-align:center}
+.setting-visual-value .setting-value.compact-value{font-size:15px;letter-spacing:-1px;white-space:nowrap}
+.setting-visual-value .setting-value.long-value{font-size:11px;letter-spacing:0;line-height:1.7}
+.setting-visual-value .setting-value.unset{font-size:17px;letter-spacing:-.3px}
+@media(min-width:1051px) and (max-width:1170px){.setting-visual-value{gap:9px;grid-template-columns:minmax(0,1.15fr) minmax(65px,1fr)}.setting-visual-value .setting-value{font-size:17px}}
+@media(max-width:480px){.setting-visual-value{grid-template-columns:minmax(0,1.2fr) minmax(90px,1fr);gap:16px;min-height:87px}}

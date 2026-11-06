@@ -11,6 +11,8 @@ The default view presents seven illustrated, color-coded categories. Selecting a
 
 Category illustrations are generated with the built-in ImageGen tool, saved as transparent WebP assets under `public/settings/illustrations/`. Final prompts and asset mapping are in `docs/settings-illustrations.json`. Color is accompanied by category names and explanatory image text; it is never the only category signal.
 
+Each of the 100 individual settings also has a purpose-specific, accessible inline SVG concept diagram. `components/SettingVisual.tsx` combines explicit per-key mappings from `components/setting-visuals/`, whose drawings use the shared primitives and inherit the section color. These diagrams illustrate concepts, not measured results; setting values remain separate text, with the original reference JSON unchanged.
+
 This page is a reference catalog, not an executable training configuration or training control panel. It does not mutate saved architectures, run configurations, data, or cloud resources.
 
 For updates, replace both JSON copies and the Markdown download from the same reviewed source revision; update the pinned source URL and provenance in the UI and this document. Verify 100 unique keys and identical source/download data, run TypeScript/build checks, and exercise search, filters, category navigation, Details disclosures, downloads and dashboard navigation in a browser.
