@@ -1,0 +1,81 @@
+{
+  "repo_id": "MichaelP84/manga-colorization-dataset",
+  "revision": "a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+  "config": "default",
+  "upstream_split": "train",
+  "method": "Public datasets-server previews; not original parquet byte audit",
+  "samples": [
+    {
+      "row_idx": 40,
+      "title": "One Piece - Digital Colored Comics"
+    },
+    {
+      "row_idx": 41,
+      "title": "One Piece - Digital Colored Comics"
+    },
+    {
+      "row_idx": 42,
+      "title": "One Piece - Digital Colored Comics"
+    },
+    {
+      "row_idx": 650,
+      "title": "Bleach - Digital Colored Comics"
+    },
+    {
+      "row_idx": 651,
+      "title": "Bleach - Digital Colored Comics"
+    },
+    {
+      "row_idx": 652,
+      "title": "Bleach - Digital Colored Comics"
+    },
+    {
+      "row_idx": 2000,
+      "title": "Naruto Full Color"
+    },
+    {
+      "row_idx": 2001,
+      "title": "Naruto Full Color"
+    },
+    {
+      "row_idx": 2002,
+      "title": "Naruto Full Color"
+    },
+    {
+      "row_idx": 3850,
+      "title": "Death Note [Colored Edition]"
+    },
+    {
+      "row_idx": 3851,
+      "title": "Death Note [Colored Edition]"
+    },
+    {
+      "row_idx": 3852,
+      "title": "Death Note [Colored Edition]"
+    },
+    {
+      "row_idx": 7000,
+      "title": "Hunter X Hunter Full Color"
+    },
+    {
+      "row_idx": 7001,
+      "title": "Hunter X Hunter Full Color"
+    },
+    {
+      "row_idx": 7002,
+      "title": "Hunter X Hunter Full Color"
+    },
+    {
+      "row_idx": 11000,
+      "title": "Shadows House - Digital Colored Comics"
+    },
+    {
+      "row_idx": 11001,
+      "title": "Shadows House - Digital Colored Comics"
+    },
+    {
+      "row_idx": 11002,
+      "title": "Shadows House - Digital Colored Comics"
+    }
+  ]
+}

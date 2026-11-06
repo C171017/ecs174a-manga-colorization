@@ -1,0 +1,3 @@
+-r requirements-data.txt
+# Install the appropriate official PyTorch build for the target hardware.
+torch>=2.7,<3

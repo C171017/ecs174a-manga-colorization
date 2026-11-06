@@ -1,0 +1,236 @@
+[
+  {
+    "row": 40,
+    "title": "One Piece - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.18443012237548828,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9950723648071289,
+    "edge_magnitude_correlation": 0.9998236533657958,
+    "tags": "multiple boys, scar, comic, black hair, red hair, 2boys, english text, water, tears, short hair, teeth, male focus, scar on face, facial hair, sweat, scar across eye, fish, red eyes, scared"
+  },
+  {
+    "row": 41,
+    "title": "One Piece - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.15578174591064453,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9947690963745117,
+    "edge_magnitude_correlation": 0.9998052353648774,
+    "tags": "comic, multiple boys, english text, red hair, 2boys, black hair, sweat, facial hair, male focus, scar, smile, wet, tears"
+  },
+  {
+    "row": 42,
+    "title": "One Piece - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.18729686737060547,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9937734603881836,
+    "edge_magnitude_correlation": 0.9997924397520491,
+    "tags": "comic, english text, 1girl, 1boy, blonde hair, facial hair, speech bubble, long hair"
+  },
+  {
+    "row": 650,
+    "title": "Bleach - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.07834053039550781,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9985466003417969,
+    "edge_magnitude_correlation": 0.999923332416151,
+    "tags": "weapon, multiple boys, english text, sword, male focus, 2boys, comic, orange hair, shirt, speech bubble, white shirt, pants, short hair, spiked hair"
+  },
+  {
+    "row": 651,
+    "title": "Bleach - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.054213523864746094,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9997215270996094,
+    "edge_magnitude_correlation": 0.9999729372199446,
+    "tags": "comic, 2girls, multiple girls, 1boy, school uniform, black hair, english text, brown hair, card, blush stickers, necktie, left-to-right manga, skirt"
+  },
+  {
+    "row": 652,
+    "title": "Bleach - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.05179119110107422,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9993209838867188,
+    "edge_magnitude_correlation": 0.9999573773917364,
+    "tags": "comic, school uniform, english text, multiple girls, orange hair, long hair, black hair, glasses, 1boy, 2girls, brown eyes, brown hair, breasts, shirt, anger vein, hair ornament, clenched hand"
+  },
+  {
+    "row": 2000,
+    "title": "Naruto Full Color",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.08376693725585938,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9974403381347656,
+    "edge_magnitude_correlation": 0.9998931825217446,
+    "tags": "multiple boys, comic, !, forehead protector, ninja, english text, !!, blonde hair, black hair, 3boys, male focus, weapon, 2boys, left-to-right manga, tree, mask, hood"
+  },
+  {
+    "row": 2001,
+    "title": "Naruto Full Color",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.027556419372558594,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9998064041137695,
+    "edge_magnitude_correlation": 0.9999625128649663,
+    "tags": "english text, comic, multiple boys, hat, multiple girls, money, black hair, glasses, blonde hair"
+  },
+  {
+    "row": 2002,
+    "title": "Naruto Full Color",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.10891246795654297,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9985141754150391,
+    "edge_magnitude_correlation": 0.9999189995703465,
+    "tags": "forehead protector, comic, english text, ninja, multiple boys, male focus, armor, parody, japanese armor, hand gesture, left-to-right manga, interlocked fingers, kuji-in, fishnets, 1boy"
+  },
+  {
+    "row": 3850,
+    "title": "Death Note [Colored Edition]",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.04985809326171875,
+    "bw_vs_target_grayscale_fraction_within_5": 0.999516487121582,
+    "edge_magnitude_correlation": 0.9999607121163256,
+    "tags": "comic, multiple boys, english text, necktie, formal, suit, black hair, computer, 3boys, male focus, trench coat, coat, black necktie, hat, fedora"
+  },
+  {
+    "row": 3851,
+    "title": "Death Note [Colored Edition]",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.045828819274902344,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9993772506713867,
+    "edge_magnitude_correlation": 0.9999660618792942,
+    "tags": "comic, multiple boys, english text, formal, 6+boys, glasses, suit, necktie, computer, black hair, hat, left-to-right manga"
+  },
+  {
+    "row": 3852,
+    "title": "Death Note [Colored Edition]",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.08101367950439453,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9986505508422852,
+    "edge_magnitude_correlation": 0.9999456656707641,
+    "tags": "comic, multiple boys, necktie, glasses, suit, formal, english text, facial hair, male focus, black hair, mustache, parody, ..."
+  },
+  {
+    "row": 7000,
+    "title": "Hunter X Hunter Full Color",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.146392822265625,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9926300048828125,
+    "edge_magnitude_correlation": 0.9997527528309709,
+    "tags": "comic, blonde hair, grey hair, 2boys, english text, super saiyan, multiple boys, muscular, 1boy, tank top, !, dougi, 1girl, clenched hands"
+  },
+  {
+    "row": 7001,
+    "title": "Hunter X Hunter Full Color",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.28023242950439453,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9892730712890625,
+    "edge_magnitude_correlation": 0.99974251755545,
+    "tags": "comic, english text, dougi, multiple boys, blonde hair, 2boys, 1girl, grey hair, short hair"
+  },
+  {
+    "row": 7002,
+    "title": "Hunter X Hunter Full Color",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.1251506805419922,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9958600997924805,
+    "edge_magnitude_correlation": 0.9998721210106923,
+    "tags": "comic, blonde hair, multiple boys, 2boys, english text, black hair, short hair, black eyes, male focus, long sleeves"
+  },
+  {
+    "row": 11000,
+    "title": "Shadows House - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.09476947784423828,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9982671737670898,
+    "edge_magnitude_correlation": 0.99988788243755,
+    "tags": "blonde hair, dress, multiple girls, hair flower, flower, comic, english text, rose, red rose, hair ornament, red flower, bow, two side up, speech bubble, hair bow, crying, multiple boys, short hair, blue bow, blue eyes, black hair, tears, 2girls, long sleeves, white ribbon, ribbon, 3girls, 3boys, hair ribbon, holding hands, 2boys, frills"
+  },
+  {
+    "row": 11001,
+    "title": "Shadows House - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.016939163208007812,
+    "bw_vs_target_grayscale_fraction_within_5": 0.9998493194580078,
+    "edge_magnitude_correlation": 0.9999715891530013,
+    "tags": "english text, red hair, multiple girls, 2girls, yellow eyes, comic, dress, candle, nude, smile, short hair, tears, crying, black skin, black hair, flower, open mouth, green dress, speech bubble, looking at another, hair flower"
+  },
+  {
+    "row": 11002,
+    "title": "Shadows House - Digital Colored Comics",
+    "size": [
+      1024,
+      1024
+    ],
+    "bw_channel_spread_mean": 0.0,
+    "bw_vs_target_grayscale_mae": 0.00024318695068359375,
+    "bw_vs_target_grayscale_fraction_within_5": 1.0,
+    "edge_magnitude_correlation": 0.9999998709590194,
+    "tags": "english text, no humans, monochrome, greyscale, text focus, comic"
+  }
+]

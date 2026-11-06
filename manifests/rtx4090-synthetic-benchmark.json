@@ -1,0 +1,24 @@
+{
+  "source": "Existing runpod/setup.json verification record; not rerun during import",
+  "torch": "2.8.0+cu128",
+  "cuda_build": "12.8",
+  "compute_capability": [
+    8,
+    9
+  ],
+  "benchmark": {
+    "kind": "synthetic_environment_benchmark",
+    "is_training_quality_result": false,
+    "size": 256,
+    "batch": 8,
+    "warmup_steps": 10,
+    "timed_steps": 50,
+    "precision": "float32_no_amp_no_tf32",
+    "optimizer": "Adam",
+    "milliseconds_per_step": 1.3730241172015667,
+    "images_per_second": 5826.5546102024955,
+    "peak_cuda_allocated_bytes": 161525248,
+    "scope": "GPU-resident synthetic data; excludes loading, validation and saving",
+    "source": "Read from the Jupyter terminal after running check_environment.py"
+  }
+}

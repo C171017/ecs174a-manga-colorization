@@ -1,0 +1,118 @@
+{
+  "date": "2026-11-05",
+  "operation": "Selective copy into new private repository; source files not moved or modified",
+  "copied_files": [
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/scripts/download_manga_dataset.py",
+      "destination": "scripts/download_manga_dataset.py",
+      "source_sha256": "e4143dbc07372676d46db137df616c27471ce5aa1a311191f87ef6e309b0452d",
+      "imported_sha256": "e4143dbc07372676d46db137df616c27471ce5aa1a311191f87ef6e309b0452d",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/scripts/audit_manga_previews.py",
+      "destination": "scripts/audit_manga_previews.py",
+      "source_sha256": "2a7c69f83ca961a1b434f672baffaad5a90858beb2e706bb1027ce7aa1839341",
+      "imported_sha256": "2a7c69f83ca961a1b434f672baffaad5a90858beb2e706bb1027ce7aa1839341",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/TensorDock/prepare_dataset.py",
+      "destination": "TensorDock/prepare_dataset.py",
+      "source_sha256": "8e8ecbdac9e30a613af01445bc1074b45e28566604d11f1e5b5667ac50decd20",
+      "imported_sha256": "8e8ecbdac9e30a613af01445bc1074b45e28566604d11f1e5b5667ac50decd20",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/TensorDock/dataset-metadata.json",
+      "destination": "TensorDock/dataset-metadata.json",
+      "source_sha256": "ccf4e45c0c4a3e3a7281fb4944f4630f3e54d0e3e863f4352a549e775d8fdba4",
+      "imported_sha256": "ccf4e45c0c4a3e3a7281fb4944f4630f3e54d0e3e863f4352a549e775d8fdba4",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/TensorDock/dataset-card.md",
+      "destination": "TensorDock/dataset-card.md",
+      "source_sha256": "e0eb64c6b2afc317020a49d1eb5d19b42ae0f40b08429873a433ac57b9e8769b",
+      "imported_sha256": "e0eb64c6b2afc317020a49d1eb5d19b42ae0f40b08429873a433ac57b9e8769b",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/Manga colorization - workflow.md",
+      "destination": "Manga colorization - workflow.md",
+      "source_sha256": "21208e7a6dbec0142d4253d5476cc6f4c0a268f06639ed7254190f8c90eeec76",
+      "imported_sha256": "21208e7a6dbec0142d4253d5476cc6f4c0a268f06639ed7254190f8c90eeec76",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/Manga colorization - dataset comparison.md",
+      "destination": "Manga colorization - dataset comparison.md",
+      "source_sha256": "5591763b99db923fd464b4d11b3b04647dc098b512ae0eb052451be43d0df139",
+      "imported_sha256": "5591763b99db923fd464b4d11b3b04647dc098b512ae0eb052451be43d0df139",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/Manga colorization - split proposal.md",
+      "destination": "Manga colorization - split proposal.md",
+      "source_sha256": "47708231b8e09f19c6696bd39478cf8fcf8ff6b6d10755ef08c383a6533a6be4",
+      "imported_sha256": "47708231b8e09f19c6696bd39478cf8fcf8ff6b6d10755ef08c383a6533a6be4",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/output/dataset-audit/metrics.json",
+      "destination": "output/dataset-audit/metrics.json",
+      "source_sha256": "a82af69a8d1b8b8bd176f4f7a70d1d7111b0c0c9e31a7f9d55aa5fb337d682d3",
+      "imported_sha256": "a82af69a8d1b8b8bd176f4f7a70d1d7111b0c0c9e31a7f9d55aa5fb337d682d3",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/output/submissions/ECS_174_Project_Proposal.pdf",
+      "destination": "output/submissions/ECS_174_Project_Proposal.pdf",
+      "source_sha256": "3609bda434e6f7e0f7c8efafbf68b95c5cc779205d5afbe385e1b457539dd6b5",
+      "imported_sha256": "3609bda434e6f7e0f7c8efafbf68b95c5cc779205d5afbe385e1b457539dd6b5",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Documents/ChatGPT/ECS 174A/runpod/check_environment.py",
+      "destination": "runpod/check_environment.py",
+      "source_sha256": "17533480987c80f66604124bac7560d9c1368766095abbef7b964d719905ecc5",
+      "imported_sha256": "17533480987c80f66604124bac7560d9c1368766095abbef7b964d719905ecc5",
+      "adapted": false
+    },
+    {
+      "source": "/Users/17c1710/Library/Mobile Documents/com~apple~CloudDocs/Undergrad/26 Fall/ECS 174A/Manga colorization - initial dataset audit.md",
+      "destination": "Manga colorization - initial dataset audit.md",
+      "source_sha256": "abdb2d0f60048a7f291a973d42d253b3d57bbfc6210c6014ce6b292f9fe97187",
+      "imported_sha256": "88fda9b948ef9333a98bd4e5739da69d3fa2d94c38e4177304eea93750694661",
+      "adapted": true
+    }
+  ],
+  "excluded": [
+    "CIFAR homework and results",
+    "course archives, slides and recordings",
+    "older public final-project repository",
+    "raw and processed images/datasets",
+    "weights and environments",
+    "signed preview URLs",
+    "cloud account/connection/billing records",
+    "in-progress original-BW collection",
+    "dashboard handoff on another Mac"
+  ],
+  "generated": [
+    ".gitignore",
+    "README.md",
+    "requirements-data.txt",
+    "requirements-smoke.txt",
+    "Project information - consolidated.md",
+    "RunPod dataset download.md",
+    "manifests/audit-sample.json",
+    "manifests/rtx4090-synthetic-benchmark.json",
+    "manifests/import-sources.json"
+  ],
+  "not_found": [
+    "complete manga trainer/evaluator/inference code",
+    "applied split manifest",
+    "project lockfile",
+    "manga notebooks"
+  ]
+}
