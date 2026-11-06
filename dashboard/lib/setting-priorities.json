@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "context": "First reproducible tiny-CNN grayscale-to-RGB baseline",
+  "scale": "Approximate importance for review, not measured performance or predicted benefit from tuning. Differences of a few points are not significant.",
+  "conditionalNote": "Conditional settings must be reviewed when their feature is used. Budget and lifecycle review is required before paid cloud runs regardless of the baseline score.",
+  "tiers": [
+    {
+      "id": "essential",
+      "title": "Essential",
+      "min": 90,
+      "max": 100,
+      "description": "Review before the first training run.",
+      "color": "#34634c",
+      "soft": "#edf5ef"
+    },
+    {
+      "id": "high",
+      "title": "High priority",
+      "min": 70,
+      "max": 89,
+      "description": "Set deliberately for a useful, reliable baseline.",
+      "color": "#416990",
+      "soft": "#edf3fa"
+    },
+    {
+      "id": "tune",
+      "title": "Tune when needed",
+      "min": 40,
+      "max": 69,
+      "description": "Refine after the basics work, or when a specific issue appears.",
+      "color": "#927132",
+      "soft": "#faf4e7"
+    },
+    {
+      "id": "later",
+      "title": "Optional / later",
+      "min": 0,
+      "max": 39,
+      "description": "Keep a sensible default or revisit for a specific extension.",
+      "color": "#7a708c",
+      "soft": "#f3f0f7"
+    }
+  ],
+  "settings": {
+    "model.family": {
+      "score": 95,
+      "reason": "Defines the model and the implementation that every run must match."
+    },
+    "model.channels": {
+      "score": 95,
+      "reason": "Sets feature capacity and must agree with the one-channel input and three-channel target."
+    },
+    "model.kernel_sizes": {
+      "score": 85,
+      "reason": "Controls local context and parameter count; confirm the planned baseline before comparing runs."
+    },
+    "model.strides": {
+      "score": 95,
+      "reason": "A wrong stride changes output geometry and can make input-target comparison invalid."
+    },
+    "model.padding": {
+      "score": 95,
+      "reason": "Preserving the intended spatial dimensions is essential for aligned pixel supervision."
+    },
+    "model.padding_mode": {
+      "score": 55,
+      "reason": "Boundary handling can affect edge artifacts after the baseline is working."
+    },
+    "model.dilations": {
+      "score": 65,
+      "reason": "Changes the receptive field; review when exploring context beyond the baseline."
+    },
+    "model.groups": {
+      "score": 75,
+      "reason": "Channel divisibility and connectivity must stay valid; changing grouping is a separate experiment."
+    },
+    "model.bias": {
+      "score": 65,
+      "reason": "Keep the implementation and architecture record consistent, then compare bias choices only if useful."
+    },
+    "model.hidden_activation": {
+      "score": 85,
+      "reason": "Nonlinearity is a core part of the model; confirm the baseline activation before training."
+    },
+    "model.negative_slope": {
+      "score": 25,
+      "reason": "Inactive for the ReLU baseline; review the slope when switching activations.",
+      "when": "When using Leaky ReLU"
+    },
+    "model.output_activation": {
+      "score": 95,
+      "reason": "The output range must agree with target scaling and the loss definition."
+    },
+    "model.normalization": {
+      "score": 55,
+      "reason": "An optional baseline change that alters optimization and may affect color or contrast.",
+      "when": "When adding feature normalization"
+    },
+    "model.norm_groups": {
+      "score": 25,
+      "reason": "The group count must divide hidden channels once group normalization is enabled.",
+      "when": "When using group normalization"
+    },
+    "model.norm_epsilon": {
+      "score": 20,
+      "reason": "Keep a stable default unless numerical behavior justifies changing it.",
+      "when": "When normalization is enabled"
+    },
+    "model.dropout": {
+      "score": 45,
+      "reason": "An optional regularization comparison after the baseline and validation are trustworthy."
+    },
+    "model.initialization": {
+      "score": 65,
+      "reason": "Record how weights start; change the initialization when convergence evidence warrants it."
+    },
+    "data.revision": {
+      "score": 100,
+      "reason": "A pinned dataset identity is necessary to reproduce and compare experiments."
+    },
+    "data.split_manifest": {
+      "score": 100,
+      "reason": "Prevent leakage and freeze training, validation and test membership before training."
+    },
+    "data.input_kind": {
+      "score": 100,
+      "reason": "Desaturated and original-B&W inputs are different tasks and require separate evaluation."
+    },
+    "data.color_space": {
+      "score": 100,
+      "reason": "The input, target channels, output layer and loss must describe the same color representation."
+    },
+    "data.scaling": {
+      "score": 100,
+      "reason": "Incorrect value ranges can invalidate training, output interpretation and metrics."
+    },
+    "data.spatial_mode": {
+      "score": 95,
+      "reason": "Aligned image geometry is a prerequisite for meaningful pixel reconstruction."
+    },
+    "data.resize_hw": {
+      "score": 85,
+      "reason": "Resolution determines retained detail, memory use and comparison fairness.",
+      "when": "When resizing images"
+    },
+    "data.resize_policy": {
+      "score": 85,
+      "reason": "Choose an explicit aspect-ratio rule to avoid distorted or mismatched pairs.",
+      "when": "When resizing images"
+    },
+    "data.interpolation": {
+      "score": 75,
+      "reason": "The resampling rule changes fine ink and text; keep paired processing consistent.",
+      "when": "When resampling images"
+    },
+    "data.antialias": {
+      "score": 60,
+      "reason": "Review when resizing creates aliasing or damages line detail.",
+      "when": "When downsampling images"
+    },
+    "data.crop_hw": {
+      "score": 85,
+      "reason": "Crop dimensions trade context for memory and must match between input and target.",
+      "when": "When training on crops"
+    },
+    "data.crop_selection": {
+      "score": 80,
+      "reason": "Separate training randomness from fixed, reproducible validation geometry.",
+      "when": "When using crops"
+    },
+    "data.horizontal_flip": {
+      "score": 45,
+      "reason": "Try only after pairing works; flipping also mirrors manga lettering.",
+      "when": "When adding augmentation"
+    },
+    "data.rotation_degrees": {
+      "score": 40,
+      "reason": "An optional comparison whose interpolation and fill can affect text and ink.",
+      "when": "When adding augmentation"
+    },
+    "data.title_sampling": {
+      "score": 80,
+      "reason": "Strong title imbalance can dominate training exposure and obscure weaker-title performance."
+    },
+    "data.per_title_cap": {
+      "score": 45,
+      "reason": "Only active with that sampling policy; document which training examples are retained.",
+      "when": "When using capped-title sampling"
+    },
+    "data.monochrome_target_policy": {
+      "score": 65,
+      "reason": "Keep target curation rules explicit and avoid choosing them using test outcomes."
+    },
+    "data.shuffle": {
+      "score": 80,
+      "reason": "Review training order and paired sampling before interpreting optimization behavior."
+    },
+    "data.batch_size": {
+      "score": 90,
+      "reason": "Directly affects memory feasibility, gradient noise and effective optimization behavior."
+    },
+    "data.workers": {
+      "score": 45,
+      "reason": "Mainly a throughput choice; optimize after correctness is established."
+    },
+    "data.prefetch_batches": {
+      "score": 25,
+      "reason": "A loading-performance adjustment with a RAM tradeoff.",
+      "when": "When worker loading supports prefetch"
+    },
+    "data.pin_memory": {
+      "score": 35,
+      "reason": "A transfer optimization, not a prerequisite for learning a correct baseline.",
+      "when": "When using CUDA data loading"
+    },
+    "data.drop_last": {
+      "score": 45,
+      "reason": "Make dropped examples explicit and do not silently discard evaluation rows.",
+      "when": "Training batches only"
+    },
+    "data.cache": {
+      "score": 30,
+      "reason": "A loading optimization to consider after checking available storage and memory."
+    },
+    "loss.kind": {
+      "score": 100,
+      "reason": "Defines the learning objective; select a suitable continuous reconstruction loss and document it."
+    },
+    "loss.reduction": {
+      "score": 95,
+      "reason": "Aggregation changes loss and gradient scale across image and batch sizes."
+    },
+    "loss.smooth_l1_beta": {
+      "score": 30,
+      "reason": "The threshold matters only for this loss and depends on the pixel range.",
+      "when": "When using Smooth L1"
+    },
+    "loss.channel_weights": {
+      "score": 55,
+      "reason": "Start with an explicit equal weighting, then justify any change on validation data.",
+      "when": "When weighting color channels"
+    },
+    "loss.reconstruction_weight": {
+      "score": 80,
+      "reason": "The main reconstruction term must keep a documented scale relative to other terms.",
+      "when": "When combining loss terms"
+    },
+    "loss.edge_weight": {
+      "score": 25,
+      "reason": "An optional extension requiring a defined operator and boundary behavior.",
+      "when": "When implementing an edge loss"
+    },
+    "loss.mask_mode": {
+      "score": 20,
+      "reason": "Mask collection and use need a separate, explicit experimental design.",
+      "when": "When adding validated masks"
+    },
+    "loss.mask_weight": {
+      "score": 15,
+      "reason": "Inactive without masks; review weighting and normalization when the feature is enabled.",
+      "when": "When using a mask-weighted loss"
+    },
+    "loss.perceptual_weight": {
+      "score": 20,
+      "reason": "A later comparison requiring a specific feature network and preprocessing.",
+      "when": "When adding a perceptual loss"
+    },
+    "loss.adversarial_weight": {
+      "score": 10,
+      "reason": "Adds a discriminator and a separate optimization problem beyond the first baseline.",
+      "when": "When implementing adversarial training"
+    },
+    "optim.name": {
+      "score": 95,
+      "reason": "The update rule is a core experiment choice and affects the interpretation of other optimizer settings."
+    },
+    "optim.learning_rate": {
+      "score": 100,
+      "reason": "A primary control of convergence speed and stability; inspect it early using validation evidence."
+    },
+    "optim.weight_decay": {
+      "score": 65,
+      "reason": "A useful regularization comparison after basic convergence is established."
+    },
+    "optim.betas": {
+      "score": 45,
+      "reason": "Usually retain the documented defaults first; tune only with a clear optimization reason.",
+      "when": "When using Adam or AdamW"
+    },
+    "optim.epsilon": {
+      "score": 25,
+      "reason": "Keep a safe default; revisit when precision or numerical stability requires it.",
+      "when": "When using Adam or AdamW"
+    },
+    "optim.momentum": {
+      "score": 45,
+      "reason": "Relevant only to a matching optimizer; confirm it when comparing SGD with the baseline.",
+      "when": "When using SGD"
+    },
+    "optim.nesterov": {
+      "score": 20,
+      "reason": "An optimizer-specific comparison after the basic update rule is settled.",
+      "when": "When using compatible SGD momentum"
+    },
+    "optim.gradient_clip_norm": {
+      "score": 60,
+      "reason": "Useful when observed training behavior calls for a gradient limit.",
+      "when": "When gradients are unstable or unusually large"
+    },
+    "optim.scheduler": {
+      "score": 65,
+      "reason": "Establish a simple baseline before adding a changing learning-rate policy."
+    },
+    "optim.scheduler_step_epochs": {
+      "score": 35,
+      "reason": "Its interval matters only when that scheduler is active.",
+      "when": "When using a step scheduler"
+    },
+    "optim.scheduler_factor": {
+      "score": 40,
+      "reason": "Review the size of rate reductions once a scheduler is selected.",
+      "when": "When using step or plateau scheduling"
+    },
+    "optim.scheduler_patience": {
+      "score": 40,
+      "reason": "Depends on validation frequency and the amount of noise in the selected metric.",
+      "when": "When using plateau scheduling"
+    },
+    "optim.min_learning_rate": {
+      "score": 35,
+      "reason": "An inactive lower-bound choice until the corresponding schedule is enabled.",
+      "when": "When a scheduler uses a lower bound"
+    },
+    "optim.warmup_steps": {
+      "score": 35,
+      "reason": "An optional stabilization measure, not a required first-baseline feature.",
+      "when": "When using learning-rate warmup"
+    },
+    "train.epochs": {
+      "score": 90,
+      "reason": "Set an explicit training budget and inspect whether learning has converged."
+    },
+    "train.max_steps": {
+      "score": 80,
+      "reason": "Useful for bounded trials and comparable update budgets across sampling changes.",
+      "when": "When capping optimizer updates"
+    },
+    "train.accumulation_steps": {
+      "score": 65,
+      "reason": "Changes effective batch size and update frequency; document both together.",
+      "when": "When memory limits the batch size"
+    },
+    "train.early_stopping": {
+      "score": 75,
+      "reason": "Can conserve runtime once validation and checkpoint selection are reliable."
+    },
+    "train.early_stopping_patience": {
+      "score": 55,
+      "reason": "Must match validation frequency and allow for noisy progress.",
+      "when": "When early stopping is enabled"
+    },
+    "train.early_stopping_min_delta": {
+      "score": 45,
+      "reason": "Choose what improvement counts only in the scale of the monitored metric.",
+      "when": "When early stopping is enabled"
+    },
+    "runtime.device": {
+      "score": 90,
+      "reason": "The selected device must support the implemented model and fit the intended workload."
+    },
+    "runtime.precision": {
+      "score": 85,
+      "reason": "Affects memory, speed and numerical stability; verify support and correctness before switching."
+    },
+    "runtime.seed": {
+      "score": 90,
+      "reason": "Record random initialization and sampling for reproducibility; the seed alone is not sufficient."
+    },
+    "runtime.deterministic": {
+      "score": 65,
+      "reason": "Balance repeatability against speed and unsupported operations.",
+      "when": "When tighter reproducibility is needed"
+    },
+    "runtime.compile": {
+      "score": 25,
+      "reason": "An execution optimization to consider after the uncompiled baseline works."
+    },
+    "runtime.max_minutes": {
+      "score": 85,
+      "reason": "Set an explicit runtime budget; stopping training alone may not stop provider billing.",
+      "when": "Required before a paid cloud run"
+    },
+    "runtime.max_cost_usd": {
+      "score": 85,
+      "reason": "An authorized spending cap needs enforcement outside the training loop.",
+      "when": "Required before a paid cloud run"
+    },
+    "runtime.stop_pod_on_finish": {
+      "score": 85,
+      "reason": "Choose and verify the authorized shutdown policy without losing persistent data.",
+      "when": "Required review before a paid cloud run"
+    },
+    "eval.every_epochs": {
+      "score": 85,
+      "reason": "Validation must be frequent enough to diagnose progress and support stopping or scheduling."
+    },
+    "eval.metrics": {
+      "score": 95,
+      "reason": "Define value range and aggregation so reported errors are meaningful and comparable."
+    },
+    "eval.track": {
+      "score": 100,
+      "reason": "Keep original-B&W and desaturation results separate to avoid claiming the wrong capability."
+    },
+    "eval.spatial_policy": {
+      "score": 95,
+      "reason": "Use consistent validation geometry before comparing models or checkpoints."
+    },
+    "eval.clip_predictions": {
+      "score": 90,
+      "reason": "Clipping changes reported errors; keep the metric rule explicit and consistent."
+    },
+    "eval.checkpoint_metric": {
+      "score": 95,
+      "reason": "Select the best checkpoint using a defined validation metric, never the final test set."
+    },
+    "logging.every_steps": {
+      "score": 50,
+      "reason": "Balance diagnostic detail against overhead once the core logging contract works."
+    },
+    "logging.preview_count": {
+      "score": 90,
+      "reason": "Fixed validation examples reveal alignment, color and line-preservation failures that scalar losses miss."
+    },
+    "logging.save_every_epochs": {
+      "score": 85,
+      "reason": "Save sufficiently often to retain useful checkpoints and recover training state."
+    },
+    "logging.run_name": {
+      "score": 90,
+      "reason": "Give each experiment a clear identity so configurations, curves and results are not confused."
+    },
+    "logging.resume_from": {
+      "score": 65,
+      "reason": "Verify checkpoint compatibility and restored state; distinguish resumption from a new experiment.",
+      "when": "When resuming an existing training run"
+    },
+    "inference.tile_hw": {
+      "score": 55,
+      "reason": "Tiling is a memory strategy that needs explicit output reconstruction.",
+      "when": "When large images require tiled inference"
+    },
+    "inference.tile_halo": {
+      "score": 85,
+      "reason": "Enough surrounding context is necessary to avoid invalid tile edges and seams.",
+      "when": "When using tiled inference"
+    },
+    "inference.display_clip": {
+      "score": 65,
+      "reason": "Make display range handling explicit while keeping it separate from training and metric clipping."
+    },
+    "inference.preserve_mask": {
+      "score": 20,
+      "reason": "An optional compositing extension requiring a reliable mask source.",
+      "when": "When using validated preservation masks"
+    },
+    "future.skip_connections": {
+      "score": 25,
+      "reason": "Potentially useful later; requires a new implemented graph and shape checks.",
+      "when": "When expanding beyond the tiny CNN"
+    },
+    "future.downsampling": {
+      "score": 20,
+      "reason": "A later architecture choice that requires a matching reconstruction path.",
+      "when": "When implementing an encoder-decoder"
+    },
+    "future.upsampling": {
+      "score": 20,
+      "reason": "The decoder must recover target dimensions when that model family is introduced.",
+      "when": "When implementing a decoder"
+    },
+    "future.backbone": {
+      "score": 25,
+      "reason": "A separate model comparison requiring weight provenance and input adaptation.",
+      "when": "When using a pretrained encoder"
+    },
+    "future.freeze_encoder": {
+      "score": 20,
+      "reason": "Controls which weights train only after a pretrained model is chosen.",
+      "when": "When using a pretrained encoder"
+    },
+    "future.encoder_learning_rate": {
+      "score": 25,
+      "reason": "A separate rate becomes relevant only when the encoder is trainable.",
+      "when": "When fine-tuning a pretrained encoder"
+    }
+  }
+}
