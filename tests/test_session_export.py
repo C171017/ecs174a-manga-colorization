@@ -83,6 +83,38 @@ class SessionExportTest(unittest.TestCase):
                 exporter.export_session(root,root/'export')
             self.assertFalse((root/'export').exists())
 
+    def test_leaky_activation_has_distinct_identity_and_correct_nodes(self):
+        config=dict(channels=[1,16,16,3],kernel_size=3,bias=True,output_activation='identity',loss='l1')
+        relu=exporter.architecture_for(config,'1970-01-01T00:00:00.000Z')
+        config.update(hidden_activation='leaky_relu',negative_slope=.01)
+        leaky=exporter.architecture_for(config,'1970-01-01T00:00:00.000Z')
+        self.assertNotEqual(relu['id'],leaky['id'])
+        self.assertEqual(sum(n['label']=='LeakyReLU' for n in leaky['nodes']),2)
+        self.assertTrue(all(n['parameters']==0 for n in leaky['nodes'] if n['label']=='LeakyReLU'))
+        config['negative_slope']=float('nan')
+        with self.assertRaises(ValueError):exporter.architecture_for(config,'1970-01-01T00:00:00.000Z')
+
+    def test_missing_preview_does_not_block_metrics_and_restoration_changes_signature(self):
+        import base64,io,subprocess,sys,tarfile
+        from scripts.sync_runpod_sessions import SCAN,FETCH
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);self.fixture(root)
+            preview=root/'validation-001';meta=preview/'previews.json';rows=json.loads(meta.read_text())
+            rows.append(dict(id='other-test-row',file='missing.png',panels=['input','prediction','target']))
+            meta.write_text(json.dumps(rows));args={'roots':[str(root)],'path':str(root)}
+            encoded=base64.b64encode(json.dumps(args).encode()).decode()
+            before=json.loads(subprocess.check_output([sys.executable,'-c',SCAN,encoded]))[0]
+            body=subprocess.check_output([sys.executable,'-c',FETCH,encoded])
+            with tarfile.open(fileobj=io.BytesIO(body)) as archive:
+                status=json.load(archive.extractfile('collection-status.json'))
+                self.assertEqual(status,dict(requested=2,available=1,missing=['missing.png']))
+                self.assertIn('metrics.jsonl',archive.getnames())
+                self.assertEqual(len(json.load(archive.extractfile('validation-001/previews.json'))),1)
+            (preview/'missing.png').write_bytes((preview/'example.png').read_bytes())
+            after=json.loads(subprocess.check_output([sys.executable,'-c',SCAN,encoded]))[0]
+            self.assertNotEqual(before['signature'],after['signature'])
+            self.assertEqual(before['run_signature'],after['run_signature'])
+
     def test_explicit_synthetic_metadata_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);self.fixture(root)

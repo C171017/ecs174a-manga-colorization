@@ -57,8 +57,11 @@ def reject_synthetic(value):
 
 def architecture_for(config, created_at):
     hidden = config.get("hidden_activation", config.get("activation", "relu"))
-    if hidden != "relu" or "leaky" in str(config.get("architecture", "")).lower():
-        raise ValueError("This exporter requires the recorded ReLU model; add an explicit adapter for other activations")
+    if hidden not in ("relu", "leaky_relu"):
+        raise ValueError("Unsupported hidden activation")
+    slope=config.get("negative_slope",0.01)
+    if hidden=="leaky_relu" and (isinstance(slope,bool) or not isinstance(slope,(int,float)) or not math.isfinite(slope) or not 0<=slope<=1):
+        raise ValueError("Invalid LeakyReLU slope")
     channels = config.get("channels")
     kernel = config.get("kernel_size")
     activation = config.get("output_activation")
@@ -70,6 +73,7 @@ def architecture_for(config, created_at):
     if config.get("stride", 1) != 1 or config.get("padding", kernel // 2) != kernel // 2:
         raise ValueError("Only spatially preserving stride-one convolutions are supported")
     topology = {"channels": channels, "kernel": kernel, "bias": bias, "output_activation": activation}
+    if hidden=="leaky_relu":topology.update(hidden_activation=hidden,negative_slope=slope)
     identity = hashlib.sha256(canonical(topology).encode()).hexdigest()[:20]
     nodes = [dict(id="input", label="Grayscale", type="input", shape=["H", "W", 1])]
     previous = "input"
@@ -84,6 +88,7 @@ def architecture_for(config, created_at):
         if index < 2:
             node_id = f"relu{index+1}"
             nodes.append(dict(id=node_id, label="ReLU", type="relu", shape=["H", "W", channels[index+1]], parameters=0))
+            if hidden=="leaky_relu":nodes[-1].update(label="LeakyReLU",type="other",description=f"Negative slope {slope}")
             edges.append(dict(from_=previous, to=node_id, kind="flow"))
             previous = node_id
     if activation == "sigmoid":
@@ -97,8 +102,8 @@ def architecture_for(config, created_at):
         edge["from"] = edge.pop("from_")
     widths = str(channels[1]) if channels[1] == channels[2] else f"{channels[1]}/{channels[2]}"
     loss = config.get("loss", "unknown")
-    return dict(id="runpod-tinycnn-" + identity, name=f"RunPod · {kernel}×{kernel} · C{widths} · {activation}",
-        createdAt=created_at, status="implemented", description=f"Recorded RunPod tinyCNN: {'→'.join(map(str,channels))}; two ReLU layers and {activation} RGB output.",
+    return dict(id="runpod-tinycnn-" + identity, name=f"RunPod · {kernel}×{kernel} · C{widths} · {activation}" + (" · LeakyReLU" if hidden=="leaky_relu" else ""),
+        createdAt=created_at, status="implemented", description=f"Recorded RunPod tinyCNN: {'→'.join(map(str,channels))}; two {"ReLU" if hidden=="relu" else "LeakyReLU"} layers and {activation} RGB output.",
         loss={"l1":"L1 / absolute RGB error", "mse":"Mean squared RGB error", "l2":"Mean squared RGB error"}.get(loss, str(loss)),
         receptiveField=1 + 3*(kernel-1), nodes=nodes, edges=edges,
         source="Archived RunPod trainer and checkpoint metadata; topology verified against weight shapes",
@@ -175,6 +180,7 @@ def export_session(run_dir, output_dir, *, make_current=False):
     dataset_version = dataset_id + "@" + revision
     split_version, checkpoint_ref = "sha256:" + manifest_hash, "sha256:" + checkpoint_hash
     samples, extracted = [], []
+    collection=json.loads((root/"collection-status.json").read_text()) if (root/"collection-status.json").exists() else {}
     transport = {r["display_file"]:r for r in json.loads((root/"transport.json").read_text())} if (root/"transport.json").exists() else {}
     for row in previews:
         if not isinstance(row.get("id"), str) or not row["id"] or row.get("panels") != ["input", "prediction", "target"]:
@@ -232,6 +238,10 @@ def export_session(run_dir, output_dir, *, make_current=False):
         metrics=[dict(name="Validation " + key.upper(), value=best["validation"][key], definition=definition,
             split="validation", datasetVersion=dataset_version, checkpoint=checkpoint_ref) for key in ("mae", "mse")],
         samples=samples, notes=f"Completed archived RunPod training session; no local training or new inference. Best-checkpoint previews and metrics; history contains epoch-averaged train {loss} and validation MAE at actual optimizer steps, omitting batch-level points. Duration is original training elapsed time; createdAt is checkpoint mtime. Validation example selection is original trainer order, not random. Display images resized/compressed; metrics retain recorded precision. Not a live MLflow run.")
+    record["hyperparameters"].update(preview_available=len(samples),preview_requested=collection.get("requested",len(samples)),stop_reason=result.get("stop_reason"), best_step=best["step"], hidden_activation=config.get("hidden_activation", "relu"))
+    if config.get("hidden_activation")=="leaky_relu":record["hyperparameters"]["negative_slope"]=config["negative_slope"]
+    if collection.get("missing"):
+        record["notes"] += f" Only {len(samples)} of {collection['requested']} recorded preview images are locally available; missing files remain pending. Full numeric epoch history is included."
     identity = hashlib.sha256(canonical(record).encode()).hexdigest()[:24]
     record["id"] = "runpod-session-" + identity
     bundle = {"schemaVersion":1, "architectures":[architecture], "runs":[record]}

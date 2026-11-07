@@ -38,4 +38,12 @@ python scripts/sync_runpod_sessions.py --config .training-state/automatic-sync/c
 launchctl print gui/$(id -u)/com.mangalab.runpod-sync
 ```
 
-Changing a supported training topology produces a separate architecture entry. A new completed session on an existing topology creates an immutable run snapshot. The original one-off C32 archive entry is preserved. This exporter supports the recorded ReLU TinyCNN variants; a different hidden activation needs an explicit exporter adapter and will fail safely rather than be mislabeled.
+Changing a supported training topology produces a separate architecture entry. A new completed session on an existing topology creates an immutable run snapshot. The original one-off C32 archive entry is preserved. The exporter supports recorded ReLU and LeakyReLU TinyCNN variants, including the recorded negative slope in the architecture identity. Other hidden activations require an adapter and fail safely rather than being mislabeled.
+
+## November 6 freshness repair
+
+The newer completed LeakyReLU run is imported with all ten epoch records, 46,280 updates, best epoch five, validation MAE `0.025015336362335928`, and five available selected-checkpoint previews. One of six source PNGs is missing from the training Mac archive. Missing images no longer block numeric history: the dashboard reports available/expected counts, and the collector's session signature changes when an absent preview appears. Source packets retain hashes and an explicit missing-file list. Changes to the exporter also refresh cached sessions without downloading their images again.
+
+Historical A/B report entries are separately labeled. B has ten epoch values transcribed from its live monitor and rounded to seven decimal places; A has only summary results locally, so its loss history remains empty. The importer does not invent a curve, checkpoint verification or missing images. The original full archives remain on stopped RunPod volumes; no GPU was started for this repair.
+
+The viewer defaults to following the latest saved snapshot while retaining historical selections. Loss labels distinguish training L1 from validation MAE; B's reported curve uses an epoch axis. Database polling timestamps are not presented as proof that a stopped source is live.
