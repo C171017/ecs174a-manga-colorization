@@ -10,6 +10,23 @@ const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
 
 const { d1, r2 } = hostingConfig;
+const workersBuild = process.env.MANGA_LAB_WORKERS;
+const productionBindings = {
+  name: "ecs174-manga-lab",
+  compatibility_date: "2026-05-15",
+  workers_dev: workersBuild === "staging",
+  preview_urls: false,
+  ...(workersBuild === "production" ? {
+    routes: [{ pattern: "ecs174.c171017.com", custom_domain: true }],
+  } : {}),
+  vars: { MANGA_LAB_PUBLIC: "1" },
+  d1_databases: [{
+    binding: "DB",
+    database_name: "ecs174-manga-lab",
+    database_id: "1defbf67-b5ee-4323-bbda-ace8090cce59",
+  }],
+  r2_buckets: [],
+};
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
@@ -61,6 +78,7 @@ export default defineConfig(async ({ command }) => {
         inspectorPort: false,
         config: {
           ...localBindingConfig,
+          ...(workersBuild ? productionBindings : {}),
           ...(command === "serve"
             ? {
                 services: [

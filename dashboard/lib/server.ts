@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { env } from 'cloudflare:workers';
 import { baseline } from './contract';
 import { unetProposals } from './unet-proposals';
@@ -11,4 +12,24 @@ export async function seed(){
    .bind(a.id,await hash(a),JSON.stringify(a),now)));
  await d.batch([...entries,d.prepare("INSERT OR IGNORE INTO settings (key,value) VALUES ('current',?)").bind(baseline.id)]);
 }
-export function mutationGuard(r:Request){const origin=r.headers.get('origin');if(origin&&origin!==new URL(r.url).origin)return Response.json({error:'Cross-origin writes are not allowed'},{status:403});return null;}
+export const requiresWriteToken = () => env.MANGA_LAB_PUBLIC === '1';
+
+export function mutationGuard(request: Request) {
+ const origin = request.headers.get('origin');
+ if (origin && origin !== new URL(request.url).origin) {
+  return Response.json({error: 'Cross-origin writes are not allowed'}, {status: 403});
+ }
+ if (!requiresWriteToken()) return null;
+
+ const token = env.MANGA_LAB_WRITE_TOKEN;
+ const authorization = request.headers.get('authorization');
+ if (token && authorization) {
+  const encoder = new TextEncoder();
+  const actual = encoder.encode(authorization);
+  const expected = encoder.encode('Bearer ' + token);
+  if (actual.length === expected.length && timingSafeEqual(actual, expected)) {
+   return null;
+  }
+ }
+ return Response.json({error: 'A valid dashboard write token is required.'}, {status: 401});
+}
