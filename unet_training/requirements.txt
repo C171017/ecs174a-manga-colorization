@@ -1,0 +1,9 @@
+# The official RunPod image supplies torch 2.8.0 + CUDA 12.8.
+# Each run owns its venv, logs, checkpoints and Hugging Face cache.
+torchvision==0.23.0
+timm==1.0.22
+numpy==2.4.6
+Pillow==13.0.0
+pyarrow==26.0.1
+huggingface_hub==0.36.0
+safetensors==0.6.2
