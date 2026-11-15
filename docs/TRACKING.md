@@ -8,7 +8,7 @@ Implemented November 5, 2026 (America/Los_Angeles). This integration uses the ex
 - Existing dashboard source and lockfile are in `dashboard/`; copy provenance is in `manifests/dashboard-source-snapshot.json`. No dashboard UI/API behavior was changed. Existing `dashboard/docs/BUILD_STATUS.md` is historical; this document records the integration work.
 - The implemented three-convolution diagnostic model has a separate architecture ID, `cnn-3-bias-v1`, with biases explicitly enabled (2,915 parameters). Its parent is the existing dashboard's proposed `cnn-3-v1`. This does not claim a real manga-trained model exists.
 - A reusable logger/exporter, isolated Git publisher, import/readback client, and GitHub workflows are provided.
-- Automatic hosted imports use the encrypted GitHub Actions secret `MANGA_LAB_TOKEN`, configured after explicit owner approval. The private Site's access settings are preserved. The hosted bootstrap imports the actual implemented architecture; synthetic QA runs stay on localhost.
+- Automatic hosted imports use the encrypted GitHub Actions secret `MANGA_LAB_WORKER_TOKEN`. The public Worker requires the token for writes. The hosted bootstrap imports the actual implemented architecture; synthetic QA runs stay on localhost.
 - The repository still has no full manga trainer or applied training split. Add the hooks below to that trainer when implemented; keep unmeasured results unknown.
 
 ## Fixed visual previews (November 6 update)

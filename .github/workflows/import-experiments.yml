@@ -36,5 +36,5 @@ jobs:
       - name: Import and verify persisted snapshots
         working-directory: source
         env:
-          MANGA_LAB_TOKEN: ${{ secrets.MANGA_LAB_TOKEN }}
+          MANGA_LAB_TOKEN: ${{ secrets.MANGA_LAB_WORKER_TOKEN }}
         run: python -m manga_tracking import --directory ../published/experiments/exports

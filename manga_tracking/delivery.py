@@ -9,7 +9,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-SITE_URL = "https://ecs174a-manga-lab.c171017.chatgpt.site"
+SITE_URL = "https://ecs174.c171017.com"
+LEGACY_SITE_URL = "https://ecs174a-manga-lab.c171017.chatgpt.site"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -24,11 +25,11 @@ class DashboardClient:
         self.local = parsed.hostname in ("localhost", "127.0.0.1")
         if parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in ("", "/"):
             raise ValueError("Dashboard URL must be a plain approved origin")
-        if not ((self.local and parsed.scheme == "http") or self.url == SITE_URL):
+        if not ((self.local and parsed.scheme == "http") or self.url in (SITE_URL, LEGACY_SITE_URL)):
             raise ValueError("Refusing an unapproved dashboard origin")
         self.token = token or os.environ.get("MANGA_LAB_TOKEN")
         if not self.local and not self.token:
-            raise ValueError("MANGA_LAB_TOKEN is required for the private hosted dashboard")
+            raise ValueError("MANGA_LAB_TOKEN is required for hosted writes")
         self.opener = urllib.request.build_opener(NoRedirect)
 
     def request(self, path, body=None, mime="application/json"):
@@ -36,7 +37,8 @@ class DashboardClient:
         if body is not None:
             headers["Content-Type"] = mime
         if self.token and not self.local:
-            headers["OAI-Sites-Authorization"] = "Bearer " + self.token
+            header = "OAI-Sites-Authorization" if self.url == LEGACY_SITE_URL else "Authorization"
+            headers[header] = "Bearer " + self.token
         request = urllib.request.Request(self.url + path, data=body, headers=headers)
         try:
             with self.opener.open(request, timeout=90) as response:

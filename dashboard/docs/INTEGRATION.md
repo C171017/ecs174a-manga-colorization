@@ -1,10 +1,10 @@
 # Manga Lab data integration · contract v1
 
-This private Site is the persistent project record. No training source is connected yet. Browser reload/focus and Refresh fetch saved data; there is no background source polling. Import is manual until an authorized producer calls the API. A data timestamp is distinct from the time the dashboard was checked.
+Manga Lab is the persistent project record at https://ecs174.c171017.com. The dashboard is public. Browser reload, focus, and Refresh fetch saved data. The experiment publisher sends snapshots separately, and a data timestamp is distinct from when the dashboard was checked.
 
 ## Storage and immutability
 
-D1 stores architecture configurations and run snapshots; R2 stores result images. These survive browser resets and deploys. IDs are supplied by the producer, stable and unique (letters, digits, dot, underscore, hyphen; up to 100 characters). SHA-256 digests of normalized payloads are saved server-side. Reimporting identical content is safe. Changing existing content under the same ID is rejected. Architecture changes need a new ID; run updates need a new snapshot ID. One runId cannot change architecture. There are no deletion endpoints. Current version is a separate mutable pointer. Back up all records with Version history → Export all. The export contains asset URLs, not image bytes; retain original images and checkpoints in your source archive.
+The Cloudflare Worker stores architecture configurations, run snapshots, and result images in D1. These survive browser resets and deploys. IDs are supplied by the producer, stable and unique (letters, digits, dot, underscore, hyphen; up to 100 characters). SHA-256 digests of normalized payloads are saved server-side. Reimporting identical content is safe. Changing existing content under the same ID is rejected. Architecture changes need a new ID; run updates need a new snapshot ID. One runId cannot change architecture. There are no deletion endpoints. Current version is a separate mutable pointer. Back up all records with Version history → Export all. The export contains asset URLs, not image bytes; retain original images and checkpoints in your source archive.
 
 ## Import
 
@@ -44,11 +44,11 @@ Use Import experiment → Run template for an empty run payload. Architecture do
 
 ## Images
 
-POST /api/assets with the raw PNG/JPEG/WebP body (up to 10 MB). Returns {url,sha256}. Storage keys are content hashes. GET the returned relative URL through the same private Site. Checkpoints should be referenced using a stable repository/object-storage URL or artifact ID; uploading model weights is not implemented.
+POST /api/assets with the raw PNG/JPEG/WebP body (up to 10 MB). Returns {url,sha256}. Storage keys are content hashes. GET the returned relative URL through the same dashboard. Checkpoints should be referenced using a stable repository/object-storage URL or artifact ID; uploading model weights is not implemented.
 
 ## Authenticated producer
 
-The Site is owner-private. Browser imports use the existing ChatGPT session. A non-browser producer requires the Site service-access bearer credential, obtained through supported Sites connection tooling. Send it only to this exact Site as OAI-Sites-Authorization: Bearer <token>. Never embed it in browser code, JSON, Git, logs or command-line arguments. The local scripts/import_experiment.py reads it from MANGA_LAB_TOKEN and refuses non-HTTPS or cross-host requests. MANGA_LAB_URL can point only at this Site or localhost for development.
+Browser imports and image uploads require the write token. For automated imports, set `MANGA_LAB_TOKEN` to the Cloudflare Worker write token. The importer sends it as an `Authorization: Bearer` header to `https://ecs174.c171017.com`. The import workflow reads the encrypted repository secret `MANGA_LAB_WORKER_TOKEN`. Never embed tokens in source, logs, or command-line arguments. Use `MANGA_LAB_URL` for local development. The legacy Site requires its own credential and an explicitly selected legacy URL.
 
 ```
 python3 scripts/import_experiment.py --bundle /path/to/experiment.json

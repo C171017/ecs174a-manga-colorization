@@ -4,19 +4,23 @@ import argparse, json, os, pathlib, sys, urllib.request, urllib.parse, urllib.er
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--bundle', required=True, type=pathlib.Path)
 args = parser.parse_args()
-base = os.environ.get('MANGA_LAB_URL', 'https://ecs174a-manga-lab.c171017.chatgpt.site').rstrip('/')
+worker = 'https://ecs174.c171017.com'
+legacy = 'https://ecs174a-manga-lab.c171017.chatgpt.site'
+base = os.environ.get('MANGA_LAB_URL', worker).rstrip('/')
 url = urllib.parse.urlparse(base)
 local = url.hostname in ('localhost', '127.0.0.1')
-if url.username or url.password or url.query or url.fragment or url.path not in ('', '/') or not (local or (url.scheme == 'https' and url.hostname == 'ecs174a-manga-lab.c171017.chatgpt.site' and url.port in (None,443))):
+if url.username or url.password or url.query or url.fragment or url.path not in ('', '/') or not (local or base in (worker, legacy)):
     sys.exit('Refusing to send data or credentials to an unrecognized origin.')
 token = os.environ.get('MANGA_LAB_TOKEN')
-if not local and not token: sys.exit('Set MANGA_LAB_TOKEN using the private Site service credential.')
+if not local and not token: sys.exit('Set MANGA_LAB_TOKEN using the write token for the selected host.')
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl): return None
 opener = urllib.request.build_opener(NoRedirect)
 def post(path, body, mime):
     headers = {'Content-Type':mime}
-    if token and not local: headers['OAI-Sites-Authorization'] = 'Bearer ' + token
+    if token and not local:
+        header = 'OAI-Sites-Authorization' if base == legacy else 'Authorization'
+        headers[header] = 'Bearer ' + token
     req = urllib.request.Request(base+path, data=body, headers=headers, method='POST')
     try:
         with opener.open(req, timeout=90) as r: return json.load(r)
