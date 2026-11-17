@@ -1,0 +1,5 @@
+# Local-only native-input recovery and activation walkthrough.
+-r requirements-preview.txt
+pyarrow==26.0.1
+fsspec==2026.9.0
+aiohttp==3.14.5

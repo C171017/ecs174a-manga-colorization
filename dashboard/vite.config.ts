@@ -62,6 +62,9 @@ export default defineConfig(async ({ command }) => {
 
   return {
     server: {
+      fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.training-state/**", "**/*.pt", "**/*.parquet"] },
+      // Explicit localhost-only inference companion; absent from production builds.
+      proxy: { "/__layers": { target: "http://127.0.0.1:8766", changeOrigin: true, rewrite: (path: string) => path.replace(/^\/__layers/, "") } },
       ...(managedLinux
         ? { host: "0.0.0.0", allowedHosts: ["terminal.local"] }
         : {}),

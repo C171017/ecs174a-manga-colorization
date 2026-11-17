@@ -30,3 +30,7 @@ This prepares a bundle. Add `--import` to save it into the local dashboard. The 
 The displayed pictures are extracted from the original three-panel GPU PNGs: input on the left, prediction in the middle, color reference on the right. Display copies are resized together to 768 pixels and encoded as JPEG; their source PNG hashes and exact conversion are recorded in the extraction manifest. No predicted colors are generated or altered by the importer. The trainer clipped previews to [0,1], while its reported validation metrics used unclipped predictions.
 
 The gallery entry is **RunPod C32 · real manga → Results**. Its history shows recorded epoch-average training L1 and validation MAE at the actual optimizer step; batch-level fluctuations are omitted. The original run archive remains the source of truth. Importing this archive does not retrofit MLflow logging into the remote trainer; the live hooks in [PREVIEWS.md](PREVIEWS.md) remain a separate integration step.
+
+The local [3D Layers walkthrough](LAYERS_WALKTHROUGH.md) recovers the same six
+source rows at native resolution and captures real intermediate tensors from
+epochs 7 and 10. Its private activation companion is separate from hosted Results.
