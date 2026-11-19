@@ -1,12 +1,13 @@
 'use client';
-import {useEffect,useRef} from 'react';
+import {useEffect,useMemo,useRef} from 'react';
 import type {Architecture} from '@/lib/contract';
 import type {SceneActivation} from './ActivationWalkthrough';
+import {architectureLayout} from '@/lib/architecture-layout';
 type V=[number,number,number];
 type Point={x:number;y:number};
 const boxFaces=[[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[0,1,5,4],[3,2,6,7]];
-const resolution=(height:string|number)=>typeof height==='string'?Number(/^H\/(\d+)$/.exec(height)?.[1]??1):1;
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
+const cameraDistance=30;
 const maxYaw=Math.PI/6, maxPitch=Math.PI/8;
 function contains(face:Point[],x:number,y:number){
  let inside=false;
@@ -19,7 +20,7 @@ function contains(face:Point[],x:number,y:number){
 export default function ArchitectureScene({architecture,selected,onSelect,activation}:{architecture:Architecture;selected:string;onSelect:(id:string)=>void;activation?:SceneActivation}){
  const live=!!activation;
  const activationRef=useRef(activation);
- const multiscale=architecture.nodes.some(n=>resolution(n.shape[0])>1);
+ const {multiscale,nodes}=useMemo(()=>architectureLayout(architecture,live?5.4:2.55),[architecture,live]);
  const redraw=useRef<() => void>(null);
  const canvas=useRef<HTMLCanvasElement>(null),selection=useRef(selected);
  const callback=useRef(onSelect);
@@ -31,19 +32,6 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  const origin={x:0,y:0};
  const initial={yaw:multiscale?-.15:-.28,pitch:multiscale?.23:.34,zoom:1,x:0,y:0},target={...initial},view={...initial};
  redraw.current=()=>{dirty=true;wake();};
- const ranks=new Map<string,number>();function rank(id:string):number {if(ranks.has(id))return ranks.get(id)!;const incoming=architecture.edges.filter(e=>e.to===id&&e.kind!=='skip');const r=incoming.length?Math.max(...incoming.map(e=>rank(e.from)))+1:0;ranks.set(id,r);return r;}
- architecture.nodes.forEach(n=>rank(n.id));const maxRank=Math.max(...ranks.values(),1);const groups=new Map<number,number>();
- const nodes=architecture.nodes.map(n=>{
-  const r=ranks.get(n.id)!,g=groups.get(r)||0;
-  groups.set(r,g+1);
-  const thin=n.type==='relu'||(n.type==='other'&&/relu/i.test(n.label));
-  const scale=resolution(n.shape[0]);
-  const faceSize=multiscale ? 1.8 / Math.pow(scale,.32) : n.type==='conv'&&n.kernel!=null?n.kernel*2/3:2;
-  const depth=thin?.13:multiscale?.18+Math.log2(n.shape[2]+1)*.14:Math.min(1.15,.22+Math.log2(n.shape[2]+1)*.15);
-  const color=n.type==='input'||n.id==='repeat'?'#76b6df':n.type==='output'||n.id==='rgb'?'#efad7b':
-   thin||n.id==='bridge'?'#bea5e8':multiscale&&n.id.startsWith('dec-')?'#76c8c1':'#9acda0';
-  return {...n,x:n.position?.[0]??(r-maxRank/2)*(live?5.4:2.55),y:n.position?.[1]??g*3.5,z:0,depth,h:faceSize,w:faceSize,scale,color};
- });
  const stops:Point[]=!live?[]:multiscale?nodes.map((n,i)=>{
   const next=nodes[i+1];
   return next?{x:(n.x+next.x)/2,y:(n.y+next.y)/2}:{x:n.x+2,y:n.y};
@@ -67,7 +55,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  function camera([x,y,z]:V,{yaw,pitch}:typeof initial){
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const xx=x*cy+z*sy,zz=-x*sy+z*cy,yy=y*cp-zz*sp,d=y*sp+zz*cp;
-  const s=30/(30+d);
+  const s=cameraDistance/(cameraDistance+d);
   return {x:xx*s,y:yy*s,d};
  }
  function resize(){
@@ -82,7 +70,11 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
   const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
   centerX=(left+right)/2;centerY=(top+bottom)/2;
-  fit=Math.max(1,Math.min((width-44)/Math.max(1,right-left),(height-152)/Math.max(1,bottom-top),multiscale?Infinity:82));
+  const frameScale=Math.max(1,Math.min((width-44)/Math.max(1,right-left),(height-152)/Math.max(1,bottom-top),multiscale?Infinity:82));
+  // Widen the horizontal FOV around the fitted framing while retaining perspective.
+  const halfFov=Math.atan(width/(2*cameraDistance*frameScale));
+  const wideHalfFov=Math.min(halfFov*1.3,85*Math.PI/180);
+  fit=width/(2*cameraDistance*Math.tan(wideHalfFov));
   const dpr=Math.min(devicePixelRatio,2);
   el.width=width*dpr;el.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
   dirty=true;wake();
@@ -293,7 +285,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  ];
  listeners.forEach(([type,listener])=>el.addEventListener(type,listener,{passive:false}));
  return()=>{cancelAnimationFrame(frame);ro.disconnect();redraw.current=null;listeners.forEach(([type,listener])=>el.removeEventListener(type,listener));};
- },[architecture,multiscale,live]);
+ },[architecture,multiscale,live,nodes]);
  return <div className={multiscale?'scene scene-multiscale':'scene'}>
   <canvas ref={canvas} tabIndex={0} aria-label={live?"Real-activation network. Left and Right move the image one layer. Drag to tilt, scroll to pan, Control-scroll to zoom. Zero fits the network.":"Interactive 3D architecture. Drag to tilt, scroll or shift-drag to pan, and pinch or Control-scroll to zoom at the pointer. Arrow keys tilt; plus and minus zoom; zero resets. Select stages in the Layers panel or by clicking their shapes."}/>
   {activation&&<div className="activation-canvas-status" role="status">{activation.label} · {activation.loading?'Loading actual tensor…':activation.channelLabel}<br/>← → Move one layer · Drag to tilt · Scroll to pan · Ctrl + scroll to zoom</div>}

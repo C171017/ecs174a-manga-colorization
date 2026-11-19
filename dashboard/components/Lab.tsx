@@ -3,6 +3,7 @@ import {useEffect,useState,useRef, type ReactNode} from 'react';
 import Link from 'next/link';
 import {Layers3,ArrowUpRight,ChevronDown,GitBranch,Upload,Download,Plus,X,RefreshCw,Check,SlidersHorizontal,Image as ImageIcon,Activity,Database,Copy,CheckCircle2,Ellipsis,History} from 'lucide-react';
 import ModelExplorer from './ModelExplorer';
+import VersionPicker from './VersionPicker';
 import TrainingPanel from './TrainingPanel';
 import PreviewGallery from './PreviewGallery';
 import {supportsActivationReplay,type LayerEntry} from './ActivationWalkthrough';
@@ -36,7 +37,6 @@ export default function Lab(){
  useEffect(()=>{setLocalLayers(true);},[]);
  const dialogRef=useRef<HTMLElement>(null);
  const menuRef=useRef<HTMLDetailsElement>(null);
- const versionsRef=useRef<HTMLDetailsElement>(null);
  const returnFocus=useRef<HTMLElement|null>(null);
  const [data,setData]=useState<Data|null>(null),[requestedVersion,setVersion]=useState(''),[selected,setSelected]=useState('conv1'),[pinned,setPinned]=useState<{version:string; id:string}|null>(null),[panel,setPanel]=useState<View|'layers'|null>(null),[modal,setModal]=useState<'import'|'new'|'sync'|'compare'|null>(null),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[other,setOther]=useState(''),[uploaded,setUploaded]=useState<{name:string;url:string}[]>([]);const file=useRef<HTMLInputElement>(null),images=useRef<HTMLInputElement>(null),refreshing=useRef(false),currentVersion=useRef('');
  async function refresh(){if(refreshing.current)return;refreshing.current=true;try{const r=await fetch('/api/experiments',{cache:'no-store'}),j=await r.json() as Data & {error?:string};if(!r.ok)throw new Error(j.error||'Unable to load experiments');const versions=visibleVersions(j),nextCurrent=visibleCurrent(j,versions),previousCurrent=currentVersion.current;currentVersion.current=nextCurrent;setData(prev=>({...j,architectures:j.architectures.map((x:Saved<Architecture>)=>prev?.architectures.find(v=>v.id===x.id&&v._hash===x._hash)||x)}));setVersion(v=>!v||v===previousCurrent||!versions.some(a=>a.id===v)?nextCurrent:v);setError('');}catch(e){setError(String(e));}finally{refreshing.current=false;}}
@@ -59,42 +59,60 @@ export default function Lab(){
  async function upload(files:FileList|null){if(!files)return;setBusy(true);try{for(const f of Array.from(files)){const r=await fetch('/api/assets',{method:'POST',headers:writeHeaders(f.type),body:f}),j=await r.json() as {url:string;error?:string};if(!r.ok)throw new Error(j.error||'Unable to upload image');setUploaded(v=>[...v,{name:f.name,url:j.url}]);}setNotice('Images saved. Use their URLs in a run snapshot.');}catch(e){setError(String(e));}finally{setBusy(false);}}
  function openActivations(sample?:string,checkpoint?:string){
   setLayerEntry(previous=>({architectureId:version,sample:sample||'shadows-house-page-03',checkpoint:checkpoint||'',requestId:(previous?.requestId||0)+1}));
-  versionsRef.current?.removeAttribute('open');setPanel(null);
+  setPanel(null);
  }
  const compare=architectures.find(x=>x.id===other);
  const tab=panel==='layers'?null:panel;
  const toggle=(view:View|'layers')=>setPanel(current=>current===view?null:view);
+ function selectVersion(id:string){
+  if(id===version)return;
+  setVersion(id);
+  setSelected('');
+  setPinned(null);
+ }
  function closePanel(){
   if(panel) document.getElementById(`lab-dock-${panel}`)?.focus();
   setPanel(null);
  }
  return <main className="lab lab-workspace" onKeyDown={e=>{
   if(e.key!=='Escape'||modal||e.defaultPrevented)return;
-  if(versionsRef.current?.open){versionsRef.current.open=false;versionsRef.current.querySelector('summary')?.focus();}
-  else if(panel)closePanel();
+  if(panel)closePanel();
  }}>
   <div className="lab-shell lab-content">
    {error&&!modal&&<div className="error" role="alert">{error}<button onClick={refresh}>Retry</button></div>}
    {!a||!data?<div className="loading"><Layers3 size={25}/><p>{error?'Saved experiments are unavailable.':'Loading experiments…'}</p><button className="primary" onClick={()=>open('import')}><Upload size={16}/>Import experiment</button></div>:<>
     <ModelExplorer key={a.id} architecture={a} selected={node?.id||''} onSelect={id=>{setSelected(id);setPanel('layers');}} open={panel==='layers'} onClose={closePanel} realActivations={localLayers&&supportsActivationReplay(a.id)} activationEntry={layerEntry?.architectureId===a.id?layerEntry:undefined} controlsVisible={panel===null} keyboardEnabled={!modal}/>
-    <details className="workspace-versions workspace-glass" ref={versionsRef}>
-    <summary><GitBranch size={16}/><span>Versions</span><span className="workspace-version-name">{a.name}</span><ChevronDown size={14}/></summary>
-    <section className="lab-context" data-has-runs={!!runs.length} aria-label="Experiment selection">
-     <label className="lab-control"><span><GitBranch size={14}/>Architecture version</span>
-      <span className="lab-select"><select value={version} onChange={e=>{setVersion(e.target.value);setPinned(null);setSelected('');if(versionsRef.current){versionsRef.current.open=false;versionsRef.current.querySelector('summary')?.focus();}}} aria-label="Architecture version">
-       {architectures.map(v=><option key={v.id} value={v.id}>{v.name}{v.status==='proposed'?' · proposed':''}{v.id===displayCurrent?' · current':''}</option>)}
-      </select><ChevronDown size={15}/></span>
-     </label>
-     {!!runs.length && <><label className="lab-control"><span><History size={14}/>Run snapshot</span>
-      <span className="lab-select"><select value={runs.some(r=>r.id===runId)?runId:''} onChange={e=>setPinned(e.target.value?{version,id:e.target.value}:null)} aria-label="Run snapshot">
-       <option value="">Latest saved snapshot</option>
-       {runs.map(r=><option key={r.id} value={r.id}>{r.runId} · {date(r._savedAt)} · {r.status} · {r.id}</option>)}
-      </select><ChevronDown size={15}/></span>
-     </label>
-     <div className="lab-snapshot">
-      <span className="run-status" data-status={run?.status ?? 'none'}>{run?.status==='completed'?<CheckCircle2 size={14}/>:<span className="status-dot"/>}{run?.status ?? 'No snapshot'}</span>
-      {run&&<span>Saved {date(run._savedAt)}</span>}
-     </div></>}
+    <VersionPicker architectures={architectures} selected={version} onSelect={selectVersion}/>
+    <nav className="workspace-dock workspace-glass" aria-label="Workspace panels">
+      <button id="lab-dock-layers" aria-expanded={panel==='layers'} aria-controls="lab-layers" onClick={()=>toggle('layers')}><Layers3 size={16}/>Layers</button>
+      {views.map(({id,label,Icon})=><button key={id} id={`lab-dock-${id}`} aria-expanded={panel===id} aria-controls="lab-run-content" onClick={()=>toggle(id)}>
+       <Icon size={16}/>{id==='history'?'History':label}
+      </button>)}
+    </nav>
+    <section className="lab-card experiment-panel workspace-experiment workspace-glass" id="lab-run-content" aria-label={views.find(v=>v.id===tab)?.label??'Experiment data'} hidden={!tab}>
+     <div className="workspace-panel-heading"><h2>{views.find(v=>v.id===tab)?.label}</h2><button onClick={closePanel} aria-label="Close experiment panel"><X size={16}/></button></div>
+     {tab&&tab!=='history'&&runs.length>0&&(
+      <div className="run-snapshot-controls">
+       <label className="lab-control">
+        <span><History size={14}/>Run snapshot</span>
+        <span className="lab-select">
+         <select value={runs.some(r=>r.id===runId)?runId:''} onChange={e=>setPinned(e.target.value?{version,id:e.target.value}:null)} aria-label="Run snapshot">
+          <option value="">Latest saved snapshot</option>
+          {runs.map(r=><option key={r.id} value={r.id}>{r.runId} · {date(r._savedAt)} · {r.status} · {r.id}</option>)}
+         </select>
+         <ChevronDown size={15}/>
+        </span>
+       </label>
+       <div className="lab-snapshot">
+        <span className="run-status" data-status={run?.status ?? 'none'}>{run?.status==='completed'?<CheckCircle2 size={14}/>:<span className="status-dot"/>}{run?.status ?? 'No snapshot'}</span>
+        {run&&<span>Saved {date(run._savedAt)}</span>}
+       </div>
+      </div>
+     )}
+     {tab==='training'&&<TrainingPanel run={run} objective={a.loss}/>}
+ {tab==='results'&&<div className="results-panel">{run?.notes?.startsWith('INTEGRATION TEST')&&<p className="preview-qa" role="note">Synthetic QA only · this integration test is not a trained model result. {run.notes}</p>}{!!run?.metrics.length&&<section aria-labelledby="checkpoint-metrics"><div className="lab-panel-heading"><h3 id="checkpoint-metrics">Evaluation metrics</h3></div><div className="metric-grid">{run.metrics.map((m,i)=><div className="metric" key={i}><span>{m.name}{!m.name.toLowerCase().split(/[^a-z]+/).includes(m.split)&&` · ${m.split}`}</span><strong>{m.value.toPrecision(5)}</strong><small>{m.definition}</small><details className="run-details"><summary>Metric details <ChevronDown size={14}/></summary><dl><div><dt>Dataset</dt><dd>{m.datasetVersion}</dd></div><div><dt>Checkpoint</dt><dd>{m.checkpoint}</dd></div></dl></details></div>)}</div></section>}<PreviewGallery run={run} onLayers={localLayers&&supportsActivationReplay(a.id)?openActivations:undefined}/>{run&&Number(run.hyperparameters?.preview_requested)>Number(run.hyperparameters?.preview_available)&&<p className="subtle-note" role="note">{Number(run.hyperparameters.preview_available)} of {Number(run.hyperparameters.preview_requested)} saved preview images are available. Missing images will be retried; the complete recorded loss history is included.</p>}</div>}
+ {tab==='config'&&<div className="config-grid"><div><h3>Training setup</h3><Field label="Objective" value={a.loss}/><Field label="Seed" value={run?.seed}/><Field label="Image size" value={run?.imageSize}/><Field label="Crop size" value={run?.cropSize}/>{Object.entries(run?.hyperparameters||{}).map(([k,v])=><Field key={k} label={k} value={String(v)}/>)}{!Object.keys(run?.hyperparameters||{}).length&&<p className="subtle-note">Optimizer, learning rate, batch size, and epochs are not selected.</p>}</div><div><h3>Reproducibility</h3><Field label="Architecture ID" value={a.id}/><Field label="Checkpoint" value={run?.checkpoint}/><Field label="Code / source" value={run?.source||a.source}/><Field label="Core ML" value={run?.coreML||a.coreML}/><p className="subtle-note">{a.receptiveField===7?'A 7 × 7 receptive field sees only local context; long-range color consistency is a future comparison.':'Record conversion, numerical parity and device performance with the checkpoint.'}</p></div></div>}
+ {tab==='history'&&<div className="history">
     <div className="lab-actions">
      <button className="lab-compare" onClick={()=>open('compare')} disabled={architectures.length < 2}><GitBranch size={16}/>Compare<span className="lab-action-detail"> versions</span></button>
      <button className="primary" onClick={()=>open('import')}><Upload size={16}/>Import<span className="lab-action-detail"> experiment</span></button>
@@ -107,21 +125,8 @@ export default function Lab(){
       </div>
      </details>
     </div>
-    </section>
     <footer className="lab-footer"><span><Database size={14}/>Project database</span><span>Last import: {date(data.lastImportAt)} · Checked {date(data.checkedAt)}</span><button onClick={refresh}><RefreshCw size={14}/>Refresh</button></footer>
-    </details>
-    <nav className="workspace-dock workspace-glass" aria-label="Workspace panels">
-      <button id="lab-dock-layers" aria-expanded={panel==='layers'} aria-controls="lab-layers" onClick={()=>toggle('layers')}><Layers3 size={16}/>Layers</button>
-      {views.map(({id,label,Icon})=><button key={id} id={`lab-dock-${id}`} aria-expanded={panel===id} aria-controls="lab-run-content" onClick={()=>toggle(id)}>
-       <Icon size={16}/>{id==='history'?'History':label}
-      </button>)}
-    </nav>
-    <section className="lab-card experiment-panel workspace-experiment workspace-glass" id="lab-run-content" aria-label={views.find(v=>v.id===tab)?.label??'Experiment data'} hidden={!tab}>
-     <div className="workspace-panel-heading"><h2>{views.find(v=>v.id===tab)?.label}</h2><button onClick={closePanel} aria-label="Close experiment panel"><X size={16}/></button></div>
-     {tab==='training'&&<TrainingPanel run={run} objective={a.loss}/>}
- {tab==='results'&&<div className="results-panel">{run?.notes?.startsWith('INTEGRATION TEST')&&<p className="preview-qa" role="note">Synthetic QA only · this integration test is not a trained model result. {run.notes}</p>}{!!run?.metrics.length&&<section aria-labelledby="checkpoint-metrics"><div className="lab-panel-heading"><h3 id="checkpoint-metrics">Evaluation metrics</h3></div><div className="metric-grid">{run.metrics.map((m,i)=><div className="metric" key={i}><span>{m.name}{!m.name.toLowerCase().split(/[^a-z]+/).includes(m.split)&&` · ${m.split}`}</span><strong>{m.value.toPrecision(5)}</strong><small>{m.definition}</small><details className="run-details"><summary>Metric details <ChevronDown size={14}/></summary><dl><div><dt>Dataset</dt><dd>{m.datasetVersion}</dd></div><div><dt>Checkpoint</dt><dd>{m.checkpoint}</dd></div></dl></details></div>)}</div></section>}<PreviewGallery run={run} onLayers={localLayers&&supportsActivationReplay(a.id)?openActivations:undefined}/>{run&&Number(run.hyperparameters?.preview_requested)>Number(run.hyperparameters?.preview_available)&&<p className="subtle-note" role="note">{Number(run.hyperparameters.preview_available)} of {Number(run.hyperparameters.preview_requested)} saved preview images are available. Missing images will be retried; the complete recorded loss history is included.</p>}</div>}
- {tab==='config'&&<div className="config-grid"><div><h3>Training setup</h3><Field label="Objective" value={a.loss}/><Field label="Seed" value={run?.seed}/><Field label="Image size" value={run?.imageSize}/><Field label="Crop size" value={run?.cropSize}/>{Object.entries(run?.hyperparameters||{}).map(([k,v])=><Field key={k} label={k} value={String(v)}/>)}{!Object.keys(run?.hyperparameters||{}).length&&<p className="subtle-note">Optimizer, learning rate, batch size, and epochs are not selected.</p>}</div><div><h3>Reproducibility</h3><Field label="Architecture ID" value={a.id}/><Field label="Checkpoint" value={run?.checkpoint}/><Field label="Code / source" value={run?.source||a.source}/><Field label="Core ML" value={run?.coreML||a.coreML}/><p className="subtle-note">{a.receptiveField===7?'A 7 × 7 receptive field sees only local context; long-range color consistency is a future comparison.':'Record conversion, numerical parity and device performance with the checkpoint.'}</p></div></div>}
- {tab==='history'&&<div className="history"><div className="history-heading"><p>Immutable architecture snapshots. Runs stay linked to the version that produced them.</p><button className="quiet" onClick={()=>download('manga-lab-backup.json',{schemaVersion:1,architectures:data.architectures.map(clean),runs:data.runs.map(clean),currentVersionId:data.currentVersionId})}><Download size={14}/>Export all</button></div>{[...architectures].reverse().map(v=><div className={'history-row '+(v.id===version?'viewing':'')} key={v.id}><GitBranch size={18}/><button className="history-name" onClick={()=>{setVersion(v.id);setSelected('');setPinned(null);}}><b>{v.name}</b><small>{v.id} · SHA-256 {v._hash.slice(0,12)} · saved {date(v._savedAt)}</small></button><span className="badge">{v.status}</span><span>{new Set(data.runs.filter(r=>r.architectureId===v.id).map(r=>r.runId)).size} runs</span>{v.id===displayCurrent?<span className="current"><CheckCircle2 size={13}/>Current</span>:<button className="quiet" disabled={busy} onClick={()=>save({schemaVersion:1,currentVersionId:v.id})}>Make current</button>}</div>)}</div>}
+    <div className="history-heading"><p>Immutable architecture snapshots. Runs stay linked to the version that produced them.</p><button className="quiet" onClick={()=>download('manga-lab-backup.json',{schemaVersion:1,architectures:data.architectures.map(clean),runs:data.runs.map(clean),currentVersionId:data.currentVersionId})}><Download size={14}/>Export all</button></div>{[...architectures].reverse().map(v=><div className={'history-row '+(v.id===version?'viewing':'')} key={v.id}><GitBranch size={18}/><button className="history-name" onClick={()=>selectVersion(v.id)}><b>{v.name}</b><small>{v.id} · SHA-256 {v._hash.slice(0,12)} · saved {date(v._savedAt)}</small></button><span className="badge">{v.status}</span><span>{new Set(data.runs.filter(r=>r.architectureId===v.id).map(r=>r.runId)).size} runs</span>{v.id===displayCurrent?<span className="current"><CheckCircle2 size={13}/>Current</span>:<button className="quiet" disabled={busy} onClick={()=>save({schemaVersion:1,currentVersionId:v.id})}>Make current</button>}</div>)}</div>}
     </section>
    </>}
   </div>
