@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "architectures": [
+    {
+      "id": "runpod-tinycnn-color-bins-64-v1",
+      "parentId": "runpod-tinycnn-ca23b40f2578e3f9a918",
+      "name": "TinyCNN \u00b7 Color-bin classification",
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "status": "implemented",
+      "receptiveField": 7,
+      "description": "The C16 baseline feature layers with a 64-logit chroma classifier at each pixel.",
+      "loss": "Pixelwise cross-entropy over 64 Lab chroma bins",
+      "nodes": [
+        {
+          "id": "input",
+          "label": "Grayscale",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ]
+        },
+        {
+          "id": "conv1",
+          "label": "Convolution 1",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 1,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "label": "ReLU 1",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv2",
+          "label": "Convolution 2",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "label": "ReLU 2",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv3",
+          "label": "Color-bin logits",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            64
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "output",
+          "label": "Decoded RGB",
+          "type": "output",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "description": "Combine the highest-scoring Lab chroma bin with input lightness, then convert to RGB."
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "conv1",
+          "kind": "flow"
+        },
+        {
+          "from": "conv1",
+          "to": "relu1",
+          "kind": "flow"
+        },
+        {
+          "from": "relu1",
+          "to": "conv2",
+          "kind": "flow"
+        },
+        {
+          "from": "conv2",
+          "to": "relu2",
+          "kind": "flow"
+        },
+        {
+          "from": "relu2",
+          "to": "conv3",
+          "kind": "flow"
+        },
+        {
+          "from": "conv3",
+          "to": "output",
+          "kind": "flow"
+        },
+        {
+          "from": "input",
+          "to": "output",
+          "kind": "skip"
+        }
+      ],
+      "source": "Verified RunPod color-bin trainer and checkpoint",
+      "coreML": null
+    }
+  ],
+  "runs": [
+    {
+      "id": "ecs174-color-bins-003-6e8cbb2564fb",
+      "runId": "ecs174-color-bins-003",
+      "architectureId": "runpod-tinycnn-color-bins-64-v1",
+      "createdAt": "2026-11-28T20:25:14.000Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0",
+      "seed": 42,
+      "imageSize": "1024 \u00d7 1024",
+      "hardware": "NVIDIA L4",
+      "source": "Verified RunPod archive SHA-256 0c557803fc374629f5d4bd96277017bba2f9b4c03c22da23ab3724734ace481d",
+      "hyperparameters": {
+        "bins": 64,
+        "warmup_epochs": 3,
+        "patience": 4,
+        "max_epochs": 10,
+        "min_delta": 0,
+        "batch_size": 1,
+        "selection_metric": "validation_cross_entropy",
+        "precision": "bf16_amp",
+        "render": "argmax_chroma_input_lightness",
+        "optimizer": "Adam",
+        "learning_rate": 0.001,
+        "history_axis": "epoch",
+        "loss": "cross_entropy",
+        "completed_epochs": 9,
+        "best_epoch": 5,
+        "optimizer_steps": 83295,
+        "stop_reason": "early_stopping"
+      },
+      "history": [
+        {
+          "step": 1,
+          "train": 1.2720266283427877,
+          "validation": 0.9200934400374503
+        },
+        {
+          "step": 2,
+          "train": 1.2035348291464074,
+          "validation": 1.0053738934583352
+        },
+        {
+          "step": 3,
+          "train": 1.193663159272015,
+          "validation": 0.9273239710089715
+        },
+        {
+          "step": 4,
+          "train": 1.1880028953943813,
+          "validation": 0.977125571508944
+        },
+        {
+          "step": 5,
+          "train": 1.1856787716099406,
+          "validation": 0.8032897986564311
+        },
+        {
+          "step": 6,
+          "train": 1.1808023956645057,
+          "validation": 0.9584539629784325
+        },
+        {
+          "step": 7,
+          "train": 1.1822434452660724,
+          "validation": 0.8824277107344299
+        },
+        {
+          "step": 8,
+          "train": 1.1774028396812535,
+          "validation": 0.9827346174881376
+        },
+        {
+          "step": 9,
+          "train": 1.1771526581915182,
+          "validation": 0.9654353427694907
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Validation cross-entropy",
+          "definition": "Pixel-weighted cross-entropy over 1,769 held-out Shadows House pages.",
+          "value": 0.8032897986564311,
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0"
+        },
+        {
+          "name": "Validation RGB MAE",
+          "definition": "Pixel-weighted RGB absolute error after argmax chroma decoding and clipping to [0,1].",
+          "value": 0.026633306003038253,
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0"
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0",
+          "preview": true,
+          "notes": "Original source data/train-00036-of-00043.parquet:1:70; selected epoch 5. Display images resized from the archived triptych.",
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/808ce7c919a71647050b551746edae2f27eef4b667f1acb59085663a0d7510dd.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "808ce7c919a71647050b551746edae2f27eef4b667f1acb59085663a0d7510dd",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0",
+          "preview": true,
+          "notes": "Original source data/train-00036-of-00043.parquet:2:0; selected epoch 5. Display images resized from the archived triptych.",
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/49f05913b095f7a8c8d0b562ffcd1d4f9067851391dea2eb77beac578f1b25d4.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "49f05913b095f7a8c8d0b562ffcd1d4f9067851391dea2eb77beac578f1b25d4",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0",
+          "preview": true,
+          "notes": "Original source data/train-00036-of-00043.parquet:1:71; selected epoch 5. Display images resized from the archived triptych.",
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/828f7ae8372192b940d36519296ac166a90ce10aaaac825831b557c0d5fbf0e2.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "828f7ae8372192b940d36519296ac166a90ce10aaaac825831b557c0d5fbf0e2",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0",
+          "preview": true,
+          "notes": "Original source data/train-00036-of-00043.parquet:2:1; selected epoch 5. Display images resized from the archived triptych.",
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/cfb170dbaf059e2b9de655bd565a2eb507ac2297d1463075862ab9c3f9972c00.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "cfb170dbaf059e2b9de655bd565a2eb507ac2297d1463075862ab9c3f9972c00",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0",
+          "preview": true,
+          "notes": "Original source data/train-00036-of-00043.parquet:1:72; selected epoch 5. Display images resized from the archived triptych.",
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/5d633ccbedfeb9b4f7f47fc21323044f4e001136284a1e245a97078a338af35f.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "5d633ccbedfeb9b4f7f47fc21323044f4e001136284a1e245a97078a338af35f",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6e8cbb2564fbaa0c6b0c1c9144876edd02eeef277095363c5c5cd57086abaab0",
+          "preview": true,
+          "notes": "Original source data/train-00036-of-00043.parquet:2:2; selected epoch 5. Display images resized from the archived triptych.",
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/28db5fe768985db38bf1cd013e5e0943777b01f562061be4fce6622a151161fe.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "28db5fe768985db38bf1cd013e5e0943777b01f562061be4fce6622a151161fe",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        }
+      ],
+      "notes": "Complete RunPod result. Epoch-averaged cross-entropy history. Previews and metrics use the selected checkpoint."
+    }
+  ]
+}
