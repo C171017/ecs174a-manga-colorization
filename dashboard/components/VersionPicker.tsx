@@ -1,12 +1,35 @@
 'use client';
 
-import {memo, useLayoutEffect, useMemo, useRef, useState, type PointerEvent} from 'react';
+import {createElement, memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent} from 'react';
 import {CheckCircle2} from 'lucide-react';
 import type {Architecture, Run, Saved} from '@/lib/contract';
 import {latestSavedRun, representativeColorization, validationMaeChange} from '@/lib/run-history';
+import {qualityRank, reviewPages, reviewSelection, type VisualQuality} from '@/lib/visual-quality';
 import {architectureLayout} from '@/lib/architecture-layout';
 import {branchReason, opportunityScore, opportunityWeights, trainedBaselineId, versionTreeLayout} from '@/lib/version-tree-layout';
 import {Popover, PopoverContent, PopoverTrigger} from './ui/popover';
+
+function ColorBinNote({detail, rationale}: {detail: string; rationale: string}) {
+  return (
+    <>
+      <p>{detail}</p>
+      <div className="version-link-equation">
+        {createElement('math', {
+          display: 'block',
+          'aria-label': 'Per-pixel loss equals the negative natural logarithm of the predicted probability of the reference color bin.',
+        },
+          createElement('mi', null, 'ℓ'), createElement('mo', null, '='),
+          createElement('mo', null, '−'), createElement('mi', null, 'ln'),
+          createElement('mo', null, '('),
+          createElement('msub', null, createElement('mi', null, 'p'), createElement('mi', null, 'k')),
+          createElement('mo', null, ')'),
+        )}
+      </div>
+      <p>For each pixel, <var>k</var> is the bin containing the artist’s reference color, and <var>p</var><sub>k</sub> is its predicted probability.</p>
+      <p>{rationale}</p>
+    </>
+  );
+}
 
 const ArchitectureThumbnail = memo(function ArchitectureThumbnail({architecture}: {architecture: Architecture}) {
   const {nodes} = architectureLayout(architecture);
@@ -72,13 +95,14 @@ function ColorizationPanel({src}: {src: string}) {
 }
 
 function VersionCard({
-  architecture, selected, current, relationship, preview, previewInFront, expanded,
+  architecture, selected, current, relationship, run, preview, previewInFront, expanded,
   onSelect, onShowCard, onTogglePreview,
 }: {
   architecture: Saved<Architecture>;
   selected: boolean;
   current: boolean;
   relationship?: string;
+  run?: Saved<Run> & {_quality?: VisualQuality};
   preview?: string;
   previewInFront: boolean;
   expanded: boolean;
@@ -92,15 +116,24 @@ function VersionCard({
   const showPreview = `Bring colorization forward for ${name}`;
   const togglePreview = `${expanded ? 'Collapse' : 'Expand'} colorization for ${name}`;
 
+  const quality = run?._quality;
+  const rank = quality && qualityRank(quality.score);
+  const final = quality?.benchmark && quality.pages === reviewPages.length;
+  const status = quality
+    ? `Visual quality ${quality.score}/100 · ${rank!.name} · ${quality.pages}${quality.benchmark ? '/'+reviewPages.length+' benchmark pages' : ' alternate validation pages'}${final ? '' : ' · provisional'}`
+    : run && (reviewSelection(run).samples.length ? 'Visual review pending' : 'Awaiting validation images');
+
   return (
-    <div className="version-card-stack" data-selected={selected}>
+    <div className="version-card-stack" data-selected={selected}
+      data-quality={run ? quality ? final ? 'final' : 'partial' : 'pending' : undefined}
+      style={rank ? {'--quality-edge': rank.color} as CSSProperties : undefined}>
       <button type="button" className="version-picker-card version-architecture-card"
         data-position={previewInFront ? 'rear' : 'front'}
         aria-label={previewInFront ? showArchitecture : name}
         aria-pressed={previewInFront ? undefined : selected}
-        aria-description={[relationship, current && 'Current project version'].filter(Boolean).join(' ') || undefined}
+        aria-description={[relationship, status, current && 'Current project version'].filter(Boolean).join(' ') || undefined}
         title={previewInFront ? showArchitecture : [`${architecture.name} · ${id} · SHA-256 ${architecture._hash.slice(0, 12)}`,
-          relationship].filter(Boolean).join('\n')}
+          relationship, status].filter(Boolean).join('\n')}
         onClick={() => previewInFront ? onShowCard(id, false) : onSelect(id)}>
         <ArchitectureThumbnail architecture={architecture} />
         <span className="version-card-name" aria-hidden="true">{name}</span>
@@ -109,7 +142,8 @@ function VersionCard({
       {preview && <button type="button" className="version-picker-card version-colorization-card"
         id={`version-preview-${id}`} data-position={previewInFront ? 'front' : 'rear'}
         aria-label={previewInFront ? togglePreview : showPreview}
-        title={previewInFront ? togglePreview : showPreview}
+        aria-description={status}
+        title={[previewInFront ? togglePreview : showPreview, status].filter(Boolean).join(' · ')}
         aria-expanded={previewInFront ? expanded : undefined}
         onClick={() => previewInFront ? onTogglePreview(id) : onShowCard(id, true)}>
         <span className="version-card-artwork" aria-hidden="true">
@@ -271,7 +305,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
           })}
         </svg>
         <ul className="version-tree-nodes" aria-label="Architecture history">
-          {nodes.map(({key, label, architecture: saved, proposal, parentArchitecture, change, x, y, width, height}) => {
+          {nodes.filter(node => node.depth !== 0).map(({key, label, architecture: saved, proposal, parentArchitecture, change, x, y, width, height}) => {
             const parentLabel = parentArchitecture && `${proposal ? 'Planned from' : 'Parent version'}: ${cardTitle(parentArchitecture)}`;
             const relationship = parentLabel && `${parentLabel}.${change ? ' ' + change : ''}`;
             const rating = proposal?.opportunity;
@@ -287,7 +321,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
                 aria-description={proposalDescription}>
                 {saved ? (
                   <VersionCard architecture={saved} selected={saved.id === selected} current={saved.id === current}
-                    relationship={relationship} preview={previews.get(saved.id)}
+                    run={latestSavedRun(completedRuns, saved.id)} relationship={relationship} preview={previews.get(saved.id)}
                     previewInFront={Boolean(previews.get(saved.id) && frontPreviewIds.includes(saved.id))}
                     expanded={expandedIds.includes(saved.id)}
                     onSelect={onSelect} onShowCard={showCard} onTogglePreview={togglePreview} />
@@ -313,7 +347,9 @@ export default function VersionPicker({architectures, runs, selected, current, o
                 side="top" sideOffset={8} collisionPadding={12} hideWhenDetached
                 onEscapeKeyDown={event => event.stopPropagation()}>
                 <strong>{from} → {to}</strong>
-                <p>{branchReason(parent, child)}</p>
+                {child.key === 'proposal:color-bins' && child.proposal
+                  ? <ColorBinNote detail={child.proposal.detail} rationale={child.proposal.rationale} />
+                  : <p>{branchReason(parent, child)}</p>}
                 {lossChange && <p>{describeLossChange(lossChange)}</p>}
               </PopoverContent>
             </Popover>

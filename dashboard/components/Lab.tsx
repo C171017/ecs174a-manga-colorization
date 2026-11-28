@@ -22,8 +22,14 @@ type Panel = View | 'history';
 type Data={architectures:Saved<Architecture>[];runs:Saved<Run>[];currentVersionId:string;lastImportAt:string|null;checkedAt:string;updateMode:string;writeAuthRequired?:boolean};
 function visibleVersions(data:Data){
  const hasTrainedBaseline=data.runs.some(r=>r.architectureId===trainedBaselineId&&r.status==='completed');
- const proposalIsUsed=data.runs.some(r=>r.architectureId===baseline.id)||data.architectures.some(a=>a.parentId===baseline.id);
- return hasTrainedBaseline&&!proposalIsUsed?data.architectures.filter(a=>a.id!==baseline.id):data.architectures;
+ if(!hasTrainedBaseline)return data.architectures;
+ // Keep the early implementation diagnostic in exports without adding an untrained branch to the experiment tree.
+ const diagnosticId='cnn-3-bias-v1';
+ const diagnosticIsUsed=data.currentVersionId===diagnosticId||data.runs.some(r=>r.architectureId===diagnosticId)
+  ||data.architectures.some(a=>a.parentId===diagnosticId);
+ const versions=diagnosticIsUsed?data.architectures:data.architectures.filter(a=>a.id!==diagnosticId);
+ const proposalIsUsed=data.runs.some(r=>r.architectureId===baseline.id)||versions.some(a=>a.parentId===baseline.id);
+ return proposalIsUsed?versions:versions.filter(a=>a.id!==baseline.id);
 }
 function visibleCurrent(data:Data,versions:Saved<Architecture>[]){
  return versions.some(a=>a.id===data.currentVersionId)?data.currentVersionId:

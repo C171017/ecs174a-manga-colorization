@@ -1,5 +1,7 @@
+import { spawn } from "node:child_process";
+import { resolve } from "node:path";
 import vinext from "vinext";
-import { defineConfig } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { configureToolEnvironment } from "./scripts/tool-environment.mjs";
@@ -73,6 +75,22 @@ export default defineConfig(async ({ command }) => {
         : {}),
     },
     plugins: [
+      {
+        name: "manga-visual-quality",
+        configureServer(server: ViteDevServer) {
+          const host = server.httpServer;
+          if (!host || managedLinux || process.env.MANGA_VISUAL_REVIEW === "off") return;
+          let reviewer: ReturnType<typeof spawn> | undefined;
+          host.once("listening", () => {
+            const addr = host.address();
+            if (!addr || typeof addr === "string" || !["127.0.0.1", "::1"].includes(addr.address)) return;
+            const url = "http://" + (addr.address === "::1" ? "[::1]" : addr.address) + ":" + addr.port;
+            reviewer = spawn(process.execPath, ["--experimental-strip-types", resolve(server.config.root, "scripts/review-models.mjs"), url],
+              {stdio: ["ignore", "inherit", "inherit"]});
+          });
+          host.once("close", () => reviewer?.kill());
+        },
+      },
       vinext(),
       sites({ mockAuth: !managedLinux }),
       connectorPreview(),

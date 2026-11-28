@@ -31,6 +31,18 @@ An exclusive lock prevents overlapping scans. Only sessions with `status=complet
 
 The dashboard server and dashboard Mac must be available when training completes. Sleeping/offline machines delay synchronization; later checks retry when the pod is accessible again. A stopped pod cannot serve files. A migrated pod or changed Jupyter token requires updating its local connection configuration. This collector targets the local dashboard database; the hosted site's existing GitHub/MLflow publisher is a separate path.
 
+## Visual scoring on the model tree
+
+The loopback development dashboard starts a Node reviewer alongside Vite. It checks committed snapshots every 30 seconds and catches up after restarts. It uses FFmpeg and the signed-in Codex CLI with GPT-6.2 Sol. To use the OpenAI Responses API directly, set the server environment variable `MANGA_OPENAI_API_KEY` before starting the reviewer. Keep this dedicated project secret outside the browser and Git. Both paths send the same anonymous image triptychs and use the same four 0–25 criteria. Set `MANGA_VISUAL_REVIEW=off` to disable the development worker.
+
+For a hosted dashboard, deploy the API and run the following process on an always-on backend with Node 22.13+, FFmpeg and either the project API key or a Codex sign-in. Set `MANGA_LAB_TOKEN` for dashboard writes. An optional `--once` pass processes the backlog and exits. External HTTPS image hosts require an explicit comma-separated `MANGA_REVIEW_IMAGE_ORIGINS` allowlist. Uploaded dashboard assets work by default.
+
+```sh
+node --experimental-strip-types dashboard/scripts/review-models.mjs https://ecs174.c171017.com
+```
+
+The reviewer matches validation samples to the snapshot’s dataset and checkpoint. It uses six fixed source pages (rows 70–75 of group 1 in shard 36). Fewer benchmark pages produce a provisional score. If the benchmark is unavailable, up to six alternate validation pages receive a provisional score marked “alt.” A snapshot without eligible images stays unscored. A later immutable snapshot with more images is evaluated independently. Each review stores the per-page component grades under its rubric/model version. Rank uses the rounded mean of the page totals. The tree displays green (0–39), blue (40–59), purple (60–74), red (75–89), or gold (90–100), with a dashed border for partial results. The dashboard claims work atomically and expires interrupted claims to allow retries.
+
 ## Check or run manually
 
 ```sh
