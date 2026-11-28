@@ -95,8 +95,7 @@ function ColorizationPanel({src}: {src: string}) {
 }
 
 function VersionCard({
-  architecture, selected, current, relationship, run, preview, previewInFront, expanded,
-  onSelect, onShowCard, onTogglePreview,
+  architecture, selected, current, relationship, run, preview, expanded, onSelect, onTogglePreview,
 }: {
   architecture: Saved<Architecture>;
   selected: boolean;
@@ -104,17 +103,15 @@ function VersionCard({
   relationship?: string;
   run?: Saved<Run> & {_quality?: VisualQuality};
   preview?: string;
-  previewInFront: boolean;
   expanded: boolean;
   onSelect: (id: string) => void;
-  onShowCard: (id: string, showPreview: boolean) => void;
-  onTogglePreview: (id: string) => void;
+  onTogglePreview: (id: string, stack: HTMLDivElement | null) => void;
 }) {
+  const stack = useRef<HTMLDivElement>(null);
   const {id} = architecture;
   const name = cardTitle(architecture);
-  const showArchitecture = `Bring architecture forward for ${name}`;
-  const showPreview = `Bring colorization forward for ${name}`;
-  const togglePreview = `${expanded ? 'Collapse' : 'Expand'} colorization for ${name}`;
+  const showArchitecture = `Return to architecture for ${name}`;
+  const togglePreview = `${expanded ? 'Put away' : 'Enlarge'} colorization for ${name}`;
 
   const quality = run?._quality;
   const rank = quality && qualityRank(quality.score);
@@ -124,28 +121,28 @@ function VersionCard({
     : run && (reviewSelection(run).samples.length ? 'Visual review pending' : 'Awaiting validation images');
 
   return (
-    <div className="version-card-stack" data-selected={selected}
+    <div className="version-card-stack" ref={stack} data-selected={selected}
       data-quality={run ? quality ? final ? 'final' : 'partial' : 'pending' : undefined}
       style={rank ? {'--quality-edge': rank.color} as CSSProperties : undefined}>
       <button type="button" className="version-picker-card version-architecture-card"
-        data-position={previewInFront ? 'rear' : 'front'}
-        aria-label={previewInFront ? showArchitecture : name}
-        aria-pressed={previewInFront ? undefined : selected}
+        data-position={expanded ? 'rear' : 'front'}
+        aria-label={expanded ? showArchitecture : name}
+        aria-pressed={expanded ? undefined : selected}
         aria-description={[relationship, status, current && 'Current project version'].filter(Boolean).join(' ') || undefined}
-        title={previewInFront ? showArchitecture : [`${architecture.name} · ${id} · SHA-256 ${architecture._hash.slice(0, 12)}`,
+        title={expanded ? showArchitecture : [`${architecture.name} · ${id} · SHA-256 ${architecture._hash.slice(0, 12)}`,
           relationship, status].filter(Boolean).join('\n')}
-        onClick={() => previewInFront ? onShowCard(id, false) : onSelect(id)}>
+        onClick={() => expanded ? onTogglePreview(id, stack.current) : onSelect(id)}>
         <ArchitectureThumbnail architecture={architecture} />
         <span className="version-card-name" aria-hidden="true">{name}</span>
         {current && <CheckCircle2 size={12} className="version-card-current" aria-hidden="true" />}
       </button>
       {preview && <button type="button" className="version-picker-card version-colorization-card"
-        id={`version-preview-${id}`} data-position={previewInFront ? 'front' : 'rear'}
-        aria-label={previewInFront ? togglePreview : showPreview}
+        id={`version-preview-${id}`} data-position={expanded ? 'front' : 'rear'}
+        aria-label={togglePreview}
         aria-description={status}
-        title={[previewInFront ? togglePreview : showPreview, status].filter(Boolean).join(' · ')}
-        aria-expanded={previewInFront ? expanded : undefined}
-        onClick={() => previewInFront ? onTogglePreview(id) : onShowCard(id, true)}>
+        title={[togglePreview, status].filter(Boolean).join(' · ')}
+        aria-expanded={expanded}
+        onClick={() => onTogglePreview(id, stack.current)}>
         <span className="version-card-artwork" aria-hidden="true">
           <ColorizationPanel src={preview} />
         </span>
@@ -175,42 +172,32 @@ export default function VersionPicker({architectures, runs, selected, current, o
 }) {
   const [availableWidth, setAvailableWidth] = useState(0);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
-  const [frontPreviewIds, setFrontPreviewIds] = useState<string[]>([]);
   const [panning, setPanning] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const tree = useRef<HTMLDivElement>(null);
   const pan = useRef<{pointer: number; x: number; y: number; left: number; top: number} | null>(null);
-  const anchor = useRef<{id: string; x: number; y: number} | null>(null);
+  const anchor = useRef<{id: string; stack: HTMLDivElement; before: DOMRect; x: number; y: number} | null>(null);
   const completedRuns = useMemo(() => runs.filter(run => run.status === 'completed'), [runs]);
   const previews = useMemo(() => new Map(architectures.map(({id}) => [
     id, representativeColorization(latestSavedRun(completedRuns, id)),
   ])), [architectures, completedRuns]);
-  // Keep the expansion preference while its preview card sits behind the architecture.
-  const visibleExpansions = useMemo(() => new Set(expandedIds.filter(id =>
-    frontPreviewIds.includes(id) && previews.get(id),
-  )), [expandedIds, frontPreviewIds, previews]);
+  const visibleExpansions = useMemo(
+    () => new Set(expandedIds.filter(id => previews.get(id))), [expandedIds, previews],
+  );
   const {nodes, links, width, height} = useMemo(
     () => versionTreeLayout(architectures, availableWidth, visibleExpansions),
     [architectures, availableWidth, visibleExpansions],
   );
 
-  function keepCardInView(id: string) {
+  function togglePreview(id: string, stack: HTMLDivElement | null) {
     const scroll = viewport.current;
-    const canvas = tree.current;
-    const node = nodes.find(item => item.key === id);
-    if (!scroll || !canvas || !node) return;
-    anchor.current = {id,
-      x: canvas.offsetLeft + node.x - scroll.scrollLeft,
-      y: canvas.offsetTop + node.y + node.height / 2 - scroll.scrollTop};
-  }
-
-  function showCard(id: string, showPreview: boolean) {
-    if (expandedIds.includes(id)) keepCardInView(id);
-    setFrontPreviewIds(ids => showPreview ? [...ids, id] : ids.filter(front => front !== id));
-  }
-
-  function togglePreview(id: string) {
-    keepCardInView(id);
+    if (scroll && stack) {
+      const before = stack.getBoundingClientRect();
+      const view = scroll.getBoundingClientRect();
+      anchor.current = {id, stack, before,
+        x: before.left + before.width / 2 - view.left,
+        y: before.top + before.height / 2 - view.top};
+    }
     setExpandedIds(ids => ids.includes(id) ? ids.filter(open => open !== id) : [...ids, id]);
   }
 
@@ -283,7 +270,32 @@ export default function VersionPicker({architectures, runs, selected, current, o
     const y = Math.max(-viewY, Math.min(viewY, point.y - scroll.clientHeight / 2));
     scroll.scrollLeft = centerX - scroll.clientWidth / 2 - x;
     scroll.scrollTop = centerY - scroll.clientHeight / 2 - y;
-  }, [nodes]);
+
+    const {stack, before} = point;
+    const preview = stack.querySelector('.version-colorization-card');
+    for (const element of [stack, preview]) {
+      element?.getAnimations().find(animation => animation.id === 'version-preview-resize')?.cancel();
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const after = stack.getBoundingClientRect();
+    const position = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
+    const scale = `scale(${before.width / after.width}, ${before.height / after.height})`;
+    const duration = 260;
+    // Layout is already final. Animate the stack from its previous visual bounds.
+    stack.animate([
+      {transform: `${position} ${scale}`, zIndex: 2},
+      {transform: 'none', zIndex: 2},
+    ], {id: 'version-preview-resize', duration, easing: 'cubic-bezier(.2, .7, .2, 1)'});
+    if (!visibleExpansions.has(point.id)) {
+      // Keep the image visible as it shrinks, then tuck it behind the architecture.
+      preview?.animate([
+        {zIndex: 2, opacity: 1, offset: 0, easing: 'step-end'},
+        {zIndex: 2, opacity: 1, offset: .48},
+        {zIndex: 2, opacity: 0, offset: .8, easing: 'step-end'},
+        {zIndex: 0, opacity: 1, offset: 1},
+      ], {id: 'version-preview-resize', duration});
+    }
+  }, [nodes, visibleExpansions]);
 
   return (
     <div className="version-tree-viewport" ref={viewport} role="region" aria-label="Version tree canvas"
@@ -322,9 +334,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
                 {saved ? (
                   <VersionCard architecture={saved} selected={saved.id === selected} current={saved.id === current}
                     run={latestSavedRun(completedRuns, saved.id)} relationship={relationship} preview={previews.get(saved.id)}
-                    previewInFront={Boolean(previews.get(saved.id) && frontPreviewIds.includes(saved.id))}
-                    expanded={expandedIds.includes(saved.id)}
-                    onSelect={onSelect} onShowCard={showCard} onTogglePreview={togglePreview} />
+                    expanded={visibleExpansions.has(saved.id)} onSelect={onSelect} onTogglePreview={togglePreview} />
                 ) : rating ? (
                   <div className="version-proposal-card" title={proposalDescription}>
                     <span>Proposal</span>
