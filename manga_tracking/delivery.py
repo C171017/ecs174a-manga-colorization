@@ -33,7 +33,7 @@ class DashboardClient:
         self.opener = urllib.request.build_opener(NoRedirect)
 
     def request(self, path, body=None, mime="application/json"):
-        headers = {}
+        headers = {"User-Agent": "MangaLab-Experiment-Importer/1.0"}
         if body is not None:
             headers["Content-Type"] = mime
         if self.token and not self.local:
