@@ -347,7 +347,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  return()=>{cancelAnimationFrame(frame);ro.disconnect();redraw.current=null;listeners.forEach(([type,listener])=>el.removeEventListener(type,listener));};
  },[architecture,multiscale,live,nodes]);
  return <div className={multiscale?'scene scene-multiscale':'scene'}>
-  <canvas ref={canvas} tabIndex={0} aria-label={live?"Real-activation network. Left and Right move the image one layer. Drag to tilt, scroll to pan, Control-scroll to zoom. Zero fits the network.":"Interactive 3D architecture. Drag to tilt, scroll or shift-drag to pan, and pinch or Control-scroll to zoom at the pointer. Arrow keys tilt; plus and minus zoom; zero resets. Select stages in the Layers panel or by clicking their shapes."}/>
+  <canvas ref={canvas} tabIndex={0} aria-label={live?"Real-activation network. Left and Right move the image one layer. Drag to tilt, scroll to pan, Control-scroll to zoom. Zero fits the network.":"Interactive 3D architecture. Drag to tilt, scroll or shift-drag to pan, and pinch or Control-scroll to zoom at the pointer. Arrow keys tilt; plus and minus zoom; zero resets. Click a shape to select its stage."}/>
   {activation&&<div className="activation-canvas-status" role="status">{activation.label} · {activation.loading?'Loading actual tensor…':activation.channelLabel}<br/>← → Move one layer · Drag to tilt · Scroll to pan · Ctrl + scroll to zoom</div>}
  </div>;
 }

@@ -14,7 +14,21 @@ const durationLabel = (seconds: number) => {
  return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m ${Math.floor(seconds % 60)}s`;
 };
 
-function LossChart({history, labels, byEpoch}: {history: Run['history']; labels: string[]; byEpoch: boolean}) {
+function hasCompletedEpochHistory(run: Run | undefined, epochAveraged: boolean) {
+ if (!run || !epochAveraged) return false;
+ const {completed_epochs, epochs, optimizer_steps} = run.hyperparameters;
+ const completed = completed_epochs ?? (run.status === 'completed' ? epochs : undefined);
+ // Archived runs store one ordered point per completed epoch, starting at epoch 1.
+ return run.history.length > 0 && run.history.length === completed &&
+  run.history.at(-1)?.step === optimizer_steps;
+}
+
+function LossChart({history, labels, byEpoch, showEpochs}: {
+ history: Run['history'];
+ labels: string[];
+ byEpoch: boolean;
+ showEpochs: boolean;
+}) {
  const plot = useRef<HTMLDivElement>(null);
  const [width, setWidth] = useState(640);
  const [active, setActive] = useState<number | null>(null);
@@ -23,8 +37,9 @@ function LossChart({history, labels, byEpoch}: {history: Run['history']; labels:
   if (plot.current) observer.observe(plot.current);
   return () => observer.disconnect();
  }, []);
- const height = width < 420 ? 188 : 224;
- const left = 47, right = width - 18, top = 13, bottom = height - 32;
+ const plotHeight = width < 420 ? 188 : 224;
+ const height = plotHeight + (showEpochs ? 20 : 0);
+ const left = 47, right = width - 18, top = 13, bottom = plotHeight - 32;
  const peak = history.reduce((value, d) => Math.max(value, d.train ?? 0, d.validation ?? 0), 0);
  const stepPower = 10 ** Math.floor(Math.log10(peak ? peak / 3 : 0.01));
  const stepSize = ( [1, 2, 2.5, 5, 10].find(multiplier => multiplier * stepPower * 3 >= peak) ?? 10 ) * stepPower;
@@ -33,6 +48,17 @@ function LossChart({history, labels, byEpoch}: {history: Run['history']; labels:
  const x = (step: number) => left + step / xmax * (right - left);
  const y = (value: number) => bottom - value / max * (bottom - top);
  const point = active == null ? undefined : history[active];
+ const epochTicks: {epoch: number; step: number}[] = [];
+ if (showEpochs) {
+  let previous = -Infinity;
+  history.forEach(({step}, index) => {
+   const position = x(step);
+   if (index === history.length - 1 || (position - previous >= 32 && right - position >= 46)) {
+    epochTicks.push({epoch: index + 1, step});
+    previous = position;
+   }
+  });
+ }
  const nearest = (position: number) => {
   let lo = 0, hi = history.length - 1;
   while (lo < hi) {
@@ -45,11 +71,11 @@ function LossChart({history, labels, byEpoch}: {history: Run['history']; labels:
  return <div className="loss-chart">
   <div className="loss-legend">
    {styles.map((s, i) => <span key={s.key}><i className={s.key}/>{labels[i]}</span>)}
-   <small>{count.format(history.length)} recorded points</small>
+   <small>{count.format(history.length)} {byEpoch || showEpochs ? 'recorded epochs' : 'recorded points'}</small>
   </div>
   <div className="loss-plot" ref={plot}>
    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img" tabIndex={0}
-    aria-label="Training and validation loss. Use the arrow keys to inspect recorded points."
+    aria-label={`Training and validation loss by ${byEpoch ? 'epoch' : showEpochs ? 'epoch and optimizer step' : 'optimizer step'}. Use the arrow keys to inspect recorded points.`}
     onBlur={() => setActive(null)}
     onKeyDown={e => {
      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -67,7 +93,13 @@ function LossChart({history, labels, byEpoch}: {history: Run['history']; labels:
      <line x1={left} x2={right} y1={y(max * t)} y2={y(max * t)} stroke="#00000026"/>
      <text x={left - 8} y={y(max * t) + 4} textAnchor="end">{t ? (max * t).toPrecision(2) : '0'}</text>
     </g>)}
-    {(xmax < 4 ? [0, xmax] : [0, Math.round(xmax / 2), xmax]).map(step => <text key={step} x={x(step)} y={bottom + 19} textAnchor={step===xmax?'end':'middle'}>{compact.format(step)}</text>)}
+    {showEpochs && <g aria-hidden="true">
+     <text x={left - 8} y={bottom + 19} textAnchor="end">Epoch</text>
+     {epochTicks.map(({epoch, step}) => <text key={epoch} x={x(step)} y={bottom + 19}
+      textAnchor={epoch===history.length?'end':'middle'}>{count.format(epoch)}</text>)}
+    </g>}
+    {(xmax < 4 ? [0, xmax] : [0, Math.round(xmax / 2), xmax]).map(step => <text key={step} x={x(step)}
+     y={bottom + (showEpochs ? 39 : 19)} textAnchor={step===xmax?'end':'middle'}>{compact.format(step)}</text>)}
     {styles.map(s => {
      let continuing = false;
      const path = history.map(p => {
@@ -89,7 +121,8 @@ function LossChart({history, labels, byEpoch}: {history: Run['history']; labels:
     </g>}
    </svg>
    {point && <div className="loss-tip" role="status" style={{left: Math.max(0, Math.min(width - 177, x(point.step) + (x(point.step) > width / 2 ? -183 : 8)))}}>
-    <strong>{byEpoch ? 'Epoch' : 'Step'} {count.format(point.step)}</strong>
+    <strong>{showEpochs && active != null && `Epoch ${count.format(active + 1)} · `}
+     {byEpoch ? 'Epoch' : 'Step'} {count.format(point.step)}</strong>
     {styles.map((s,i) => <span key={s.key}>{labels[i]} <b>{format(point[s.key])}</b></span>)}
    </div>}
   </div>
@@ -106,18 +139,24 @@ export default function TrainingPanel({run, objective}: {run?: Run; objective?: 
   /validation MAE/i.test(run?.notes || '') ? 'Validation MAE' : /mse|squared/.test(loss) ? 'Validation MSE' : 'Validation loss',
  ];
  const byEpoch = run?.hyperparameters?.history_axis === 'epoch';
+ const epochAveraged = /\bepoch-averaged?\b/i.test(run?.notes ?? '');
+ const showEpochs = !byEpoch && hasCompletedEpochHistory(run, epochAveraged);
+ const lastLocation = last && [
+  showEpochs && `epoch ${count.format(history.length)}`,
+  `${byEpoch ? 'epoch' : 'step'} ${count.format(last.step)}`,
+ ].filter(Boolean).join(' · ');
 
  return <div className="lab-training">
   <div className="lab-loss">
    <div className="lab-panel-heading"><h3>Loss over training</h3>{objective && <p>{objective}</p>}</div>
-   {history.length ? <LossChart key={run?.id} history={history} labels={labels} byEpoch={byEpoch}/> :
+   {history.length ? <LossChart key={run?.id} history={history} labels={labels} byEpoch={byEpoch} showEpochs={showEpochs}/> :
     <p className="compact-empty">{run ? 'No loss history in this snapshot. Check Results for saved metrics or previews.' : 'No training runs yet.'}</p>}
-   {run?.notes?.includes('epoch-averaged') && <p className="loss-note">Each point represents a completed epoch. Batch losses are omitted.</p>}
+   {epochAveraged && <p className="loss-note">Each point represents a completed epoch. Batch losses are omitted.</p>}
    {run?.notes?.includes('rounded to seven decimal places') && <p className="loss-note">Historical values were rounded to seven decimal places.</p>}
   </div>
   {run && <aside className="lab-run-summary" aria-label="Run summary">
    <div className="lab-panel-heading"><h3>Run summary</h3>
-    <p>{last ? `Last recorded values · ${byEpoch ? 'epoch' : 'step'} ${count.format(last.step)}` : run.source?.toLowerCase().includes('archiv') ? 'Archived GPU result' : 'Saved run snapshot'}</p>
+    <p>{lastLocation ? `Last recorded values · ${lastLocation}` : run.source?.toLowerCase().includes('archiv') ? 'Archived GPU result' : 'Saved run snapshot'}</p>
    </div>
    {last && <div className="loss-values">{styles.map((s,i) => <div key={s.key}>
     <span><i className={s.key}/>{labels[i]}</span><strong>{format(last[s.key])}</strong>

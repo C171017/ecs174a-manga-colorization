@@ -28,7 +28,6 @@ BEST_SHA = '0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c'
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(EVIDENCE / 'source'))
 import unet_layer_capture as unet
-from tinycnn_c.model import TinyCNN
 
 torch.set_num_threads(4)
 
@@ -38,6 +37,8 @@ def to_rgb(t): return np.rint(t.clamp(0,1).permute(1,2,0).numpy()*255).astype(np
 
 @lru_cache(maxsize=2)
 def checkpoint(epoch):
+    from tinycnn_c.model import TinyCNN
+
     path=EVIDENCE/'run'/('best.pt' if epoch==7 else 'latest.pt')
     if epoch==7: assert sha(path)==BEST_SHA
     state=torch.load(path,map_location='cpu',weights_only=True)

@@ -1,8 +1,11 @@
 'use client';
 
-import {memo, useEffect, useRef} from 'react';
-import type {Architecture} from '@/lib/contract';
+import {memo, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {CheckCircle2} from 'lucide-react';
+import type {Architecture, Saved} from '@/lib/contract';
 import {architectureLayout} from '@/lib/architecture-layout';
+import {branchReason, opportunityScore, opportunityWeights, trainedBaselineId, versionTreeLayout} from '@/lib/version-tree-layout';
+import {Popover, PopoverContent, PopoverTrigger} from './ui/popover';
 
 const ArchitectureThumbnail = memo(function ArchitectureThumbnail({architecture}: {architecture: Architecture}) {
   const {nodes} = architectureLayout(architecture);
@@ -52,58 +55,116 @@ const ArchitectureThumbnail = memo(function ArchitectureThumbnail({architecture}
 
 function cardTitle(architecture: Architecture) {
   if (architecture.id === 'cnn-3-v1') return '3-conv baseline';
+  if (architecture.id === trainedBaselineId) return 'TinyCNN · 3×3 · C16 · Baseline';
   if (architecture.id.startsWith('runpod-tinycnn-') && architecture.name.startsWith('RunPod · ')) {
     return architecture.name.replace('RunPod · ', 'TinyCNN · ').replace(' · identity', '');
   }
   return architecture.name;
 }
 
-export default function VersionPicker({architectures, selected, onSelect}: {
-  architectures: Architecture[];
+function nodeTitle(node: {architecture?: Architecture; label: string}) {
+  return node.architecture ? cardTitle(node.architecture) : node.label;
+}
+
+export default function VersionPicker({architectures, selected, current, onSelect}: {
+  architectures: Saved<Architecture>[];
   selected: string;
+  current: string;
   onSelect: (id: string) => void;
 }) {
-  const activeCard = useRef<HTMLButtonElement>(null);
-  const drag = useRef<{pointer: number; x: number; left: number} | null>(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const {nodes, links, width, height, cardWidth} = useMemo(
+    () => versionTreeLayout(architectures, availableWidth), [architectures, availableWidth],
+  );
+  const branches = links.map(({parent, child, grouped}) => {
+    const endY = child.y + child.height;
+    const middleY = (parent.y + endY) / 2;
+    // The question marks sit closer to the child so they stay apart on shared branches.
+    const t = 0.72;
+    const x = parent.x + (child.x - parent.x) * t * t * (3 - 2 * t);
+    const y = parent.y + (endY - parent.y) * (1.5 * t * (1 - t) + t ** 3);
+    return {parent, child, grouped, x, y,
+      path: `M ${parent.x} ${parent.y} C ${parent.x} ${middleY}, ${child.x} ${middleY}, ${child.x} ${endY}`};
+  });
+  const viewport = useRef<HTMLDivElement>(null);
+  const rootNode = useRef<HTMLLIElement>(null);
 
-  useEffect(() => {
-    activeCard.current?.scrollIntoView({block: 'nearest', inline: 'nearest'});
-  }, [selected]);
+  useLayoutEffect(() => {
+    const measure = () => setAvailableWidth(window.innerWidth - 40);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
+  useLayoutEffect(() => {
+    const scroll = viewport.current;
+    const root = rootNode.current;
+    if (!scroll || !availableWidth) return;
+    scroll.scrollTop = scroll.scrollHeight;
+    scroll.scrollLeft = root ? root.offsetLeft + (root.offsetWidth - scroll.clientWidth) / 2 : 0;
+  }, [availableWidth]);
 
   return (
-    <section className="workspace-versions workspace-glass" aria-label="Architecture versions">
-      <div className="version-picker-track"
-        onPointerDown={event => {
-          const track = event.currentTarget;
-          if (event.pointerType !== 'mouse' || event.button !== 0 || track.scrollWidth <= track.clientWidth) return;
-          drag.current = {pointer: event.pointerId, x: event.clientX, left: track.scrollLeft};
-        }}
-        onPointerMove={event => {
-          const track = event.currentTarget;
-          const start = drag.current;
-          if (!start || start.pointer !== event.pointerId) return;
-          const distance = event.clientX - start.x;
-          if (!track.hasPointerCapture(event.pointerId)) {
-            if (Math.abs(distance) < 5) return;
-            track.setPointerCapture(event.pointerId);
-          }
-          track.scrollLeft = start.left - distance;
-        }}
-        onPointerUp={() => { drag.current = null; }}
-        onPointerCancel={() => { drag.current = null; }}
-        onPointerLeave={event => {
-          if (!event.currentTarget.hasPointerCapture(event.pointerId)) drag.current = null;
-        }}>
-        {architectures.map(architecture => (
-          <button type="button" className="version-picker-card" key={architecture.id}
-            ref={architecture.id === selected ? activeCard : undefined}
-            aria-pressed={architecture.id === selected} title={`${architecture.name} · ${architecture.id}`}
-            onClick={() => onSelect(architecture.id)}>
-            <ArchitectureThumbnail architecture={architecture} />
-            <span>{cardTitle(architecture)}</span>
-          </button>
-        ))}
+    <div className="version-tree-viewport" ref={viewport}>
+      <div className="version-tree" style={{width, height}}>
+        <svg className="version-tree-connectors" width={width} height={height} aria-hidden="true">
+          {branches.map(({child, grouped, path}) => (
+            <path key={child.key} data-grouped={grouped} data-proposed={Boolean(child.proposal)} d={path} />
+          ))}
+        </svg>
+        <ul className="version-tree-nodes" aria-label="Architecture history">
+          {nodes.map(({key, label, architecture: saved, proposal, parentArchitecture, change, x, y, height}) => {
+            const parentLabel = parentArchitecture && `${proposal ? 'Planned from' : 'Parent version'}: ${cardTitle(parentArchitecture)}`;
+            const relationship = parentLabel && `${parentLabel}.${change ? ' ' + change : ''}`;
+            const rating = proposal?.opportunity;
+            const breakdown = rating && [
+              `Fit ${rating.fit}/5 (${opportunityWeights.fit}%)`,
+              `Feasibility ${rating.feasibility}/5 (${opportunityWeights.feasibility}%)`,
+              `Evidence ${rating.evidence}/5 (${opportunityWeights.evidence}%)`,
+            ].join(' · ');
+            const proposalDescription = proposal && [parentLabel, proposal.detail, proposal.rationale,
+              breakdown && `Estimated priority. ${breakdown}`].filter(Boolean).join('\n');
+            return (
+              <li key={key} className="version-tree-node" style={{left: x - cardWidth / 2, top: y, width: cardWidth, height}}
+                ref={key === nodes[0]?.key ? rootNode : undefined} aria-description={proposalDescription}>
+                {saved ? (
+                  <button type="button" className="version-picker-card"
+                    aria-pressed={saved.id === selected}
+                    aria-description={[relationship, saved.id === current && 'Current project version'].filter(Boolean).join(' ') || undefined}
+                    title={[`${saved.name} · ${saved.id} · SHA-256 ${saved._hash.slice(0, 12)}`, relationship].filter(Boolean).join('\n')}
+                    onClick={() => onSelect(saved.id)}>
+                    <ArchitectureThumbnail architecture={saved} />
+                    <span>{cardTitle(saved)}</span>
+                    {saved.id === current && <CheckCircle2 size={12} className="version-card-current" aria-hidden="true" />}
+                  </button>
+                ) : rating ? (
+                  <div className="version-proposal-card" title={proposalDescription}>
+                    <span>Proposal</span>
+                    <strong>{label}</strong>
+                    <span className="version-proposal-score">Opportunity {opportunityScore(rating)}/100</span>
+                  </div>
+                ) : <span className="version-tree-label">{label}</span>}
+              </li>
+            );
+          })}
+        </ul>
+        {branches.map(({parent, child, x, y}) => {
+          const from = nodeTitle(parent);
+          const to = nodeTitle(child);
+          return (
+            <Popover key={child.key}>
+              <PopoverTrigger className="version-link-info" data-proposed={Boolean(child.proposal)}
+                style={{left: x, top: y}} aria-label={`Why does ${from} branch to ${to}?`}>?</PopoverTrigger>
+              <PopoverContent className="version-link-note" aria-label={`${from} to ${to}`}
+                side="top" sideOffset={8} collisionPadding={12} hideWhenDetached
+                onEscapeKeyDown={event => event.stopPropagation()}>
+                <strong>{from} → {to}</strong>
+                <p>{branchReason(parent, child)}</p>
+              </PopoverContent>
+            </Popover>
+          );
+        })}
       </div>
-    </section>
+    </div>
   );
 }
