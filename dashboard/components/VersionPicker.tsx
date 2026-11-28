@@ -1,8 +1,9 @@
 'use client';
 
-import {memo, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {memo, useLayoutEffect, useMemo, useRef, useState, type PointerEvent} from 'react';
 import {CheckCircle2} from 'lucide-react';
-import type {Architecture, Saved} from '@/lib/contract';
+import type {Architecture, Run, Saved} from '@/lib/contract';
+import {latestSavedRun, representativeColorization, validationMaeChange} from '@/lib/run-history';
 import {architectureLayout} from '@/lib/architecture-layout';
 import {branchReason, opportunityScore, opportunityWeights, trainedBaselineId, versionTreeLayout} from '@/lib/version-tree-layout';
 import {Popover, PopoverContent, PopoverTrigger} from './ui/popover';
@@ -62,33 +63,159 @@ function cardTitle(architecture: Architecture) {
   return architecture.name;
 }
 
+function ColorizationPanel({src}: {src: string}) {
+  return (
+    <span className="version-colorization-panel">
+      <img src={src} alt="" draggable={false} />
+    </span>
+  );
+}
+
+function VersionCard({
+  architecture, selected, current, relationship, preview, previewInFront, expanded,
+  onSelect, onShowCard, onTogglePreview,
+}: {
+  architecture: Saved<Architecture>;
+  selected: boolean;
+  current: boolean;
+  relationship?: string;
+  preview?: string;
+  previewInFront: boolean;
+  expanded: boolean;
+  onSelect: (id: string) => void;
+  onShowCard: (id: string, showPreview: boolean) => void;
+  onTogglePreview: (id: string) => void;
+}) {
+  const {id} = architecture;
+  const name = cardTitle(architecture);
+  const showArchitecture = `Bring architecture forward for ${name}`;
+  const showPreview = `Bring colorization forward for ${name}`;
+  const togglePreview = `${expanded ? 'Collapse' : 'Expand'} colorization for ${name}`;
+
+  return (
+    <div className="version-card-stack" data-selected={selected}>
+      <button type="button" className="version-picker-card version-architecture-card"
+        data-position={previewInFront ? 'rear' : 'front'}
+        aria-label={previewInFront ? showArchitecture : name}
+        aria-pressed={previewInFront ? undefined : selected}
+        aria-description={[relationship, current && 'Current project version'].filter(Boolean).join(' ') || undefined}
+        title={previewInFront ? showArchitecture : [`${architecture.name} · ${id} · SHA-256 ${architecture._hash.slice(0, 12)}`,
+          relationship].filter(Boolean).join('\n')}
+        onClick={() => previewInFront ? onShowCard(id, false) : onSelect(id)}>
+        <ArchitectureThumbnail architecture={architecture} />
+        <span className="version-card-name" aria-hidden="true">{name}</span>
+        {current && <CheckCircle2 size={12} className="version-card-current" aria-hidden="true" />}
+      </button>
+      {preview && <button type="button" className="version-picker-card version-colorization-card"
+        id={`version-preview-${id}`} data-position={previewInFront ? 'front' : 'rear'}
+        aria-label={previewInFront ? togglePreview : showPreview}
+        title={previewInFront ? togglePreview : showPreview}
+        aria-expanded={previewInFront ? expanded : undefined}
+        onClick={() => previewInFront ? onTogglePreview(id) : onShowCard(id, true)}>
+        <span className="version-card-artwork" aria-hidden="true">
+          <ColorizationPanel src={preview} />
+        </span>
+      </button>}
+    </div>
+  );
+}
+
 function nodeTitle(node: {architecture?: Architecture; label: string}) {
   return node.architecture ? cardTitle(node.architecture) : node.label;
 }
 
-export default function VersionPicker({architectures, selected, current, onSelect}: {
+function describeLossChange({before, after, direction, percent}: NonNullable<ReturnType<typeof validationMaeChange>>) {
+  const magnitude = percent === null ? null : Math.abs(percent);
+  const amount = direction !== 'unchanged' && magnitude !== null
+    ? `${magnitude < .01 ? '<0.01' : magnitude.toFixed(2)}% `
+    : '';
+  return `Validation RGB MAE ${amount}${direction} (${before.toPrecision(6)} → ${after.toPrecision(6)}).`;
+}
+
+export default function VersionPicker({architectures, runs, selected, current, onSelect}: {
   architectures: Saved<Architecture>[];
+  runs: Saved<Run>[];
   selected: string;
   current: string;
   onSelect: (id: string) => void;
 }) {
   const [availableWidth, setAvailableWidth] = useState(0);
-  const {nodes, links, width, height, cardWidth} = useMemo(
-    () => versionTreeLayout(architectures, availableWidth), [architectures, availableWidth],
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [frontPreviewIds, setFrontPreviewIds] = useState<string[]>([]);
+  const [panning, setPanning] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const tree = useRef<HTMLDivElement>(null);
+  const pan = useRef<{pointer: number; x: number; y: number; left: number; top: number} | null>(null);
+  const anchor = useRef<{id: string; x: number; y: number} | null>(null);
+  const completedRuns = useMemo(() => runs.filter(run => run.status === 'completed'), [runs]);
+  const previews = useMemo(() => new Map(architectures.map(({id}) => [
+    id, representativeColorization(latestSavedRun(completedRuns, id)),
+  ])), [architectures, completedRuns]);
+  // Keep the expansion preference while its preview card sits behind the architecture.
+  const visibleExpansions = useMemo(() => new Set(expandedIds.filter(id =>
+    frontPreviewIds.includes(id) && previews.get(id),
+  )), [expandedIds, frontPreviewIds, previews]);
+  const {nodes, links, width, height} = useMemo(
+    () => versionTreeLayout(architectures, availableWidth, visibleExpansions),
+    [architectures, availableWidth, visibleExpansions],
   );
+
+  function keepCardInView(id: string) {
+    const scroll = viewport.current;
+    const canvas = tree.current;
+    const node = nodes.find(item => item.key === id);
+    if (!scroll || !canvas || !node) return;
+    anchor.current = {id,
+      x: canvas.offsetLeft + node.x - scroll.scrollLeft,
+      y: canvas.offsetTop + node.y + node.height / 2 - scroll.scrollTop};
+  }
+
+  function showCard(id: string, showPreview: boolean) {
+    if (expandedIds.includes(id)) keepCardInView(id);
+    setFrontPreviewIds(ids => showPreview ? [...ids, id] : ids.filter(front => front !== id));
+  }
+
+  function togglePreview(id: string) {
+    keepCardInView(id);
+    setExpandedIds(ids => ids.includes(id) ? ids.filter(open => open !== id) : [...ids, id]);
+  }
+
+  function startPan(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'mouse' || event.button !== 0 ||
+      (event.target instanceof Element && event.target.closest('button'))) return;
+    const scroll = event.currentTarget;
+    pan.current = {pointer: event.pointerId, x: event.clientX, y: event.clientY,
+      left: scroll.scrollLeft, top: scroll.scrollTop};
+    scroll.setPointerCapture(event.pointerId);
+    setPanning(true);
+  }
+
+  function movePan(event: PointerEvent<HTMLDivElement>) {
+    const gesture = pan.current;
+    if (gesture?.pointer !== event.pointerId) return;
+    event.currentTarget.scrollLeft = gesture.left + gesture.x - event.clientX;
+    event.currentTarget.scrollTop = gesture.top + gesture.y - event.clientY;
+  }
+
+  function stopPan(event: PointerEvent<HTMLDivElement>) {
+    if (pan.current?.pointer !== event.pointerId) return;
+    pan.current = null;
+    setPanning(false);
+  }
+
   const branches = links.map(({parent, child, grouped}) => {
+    const lossChange = parent.architecture && child.architecture
+      ? validationMaeChange(latestSavedRun(completedRuns, parent.key), latestSavedRun(completedRuns, child.key))
+      : undefined;
     const endY = child.y + child.height;
     const middleY = (parent.y + endY) / 2;
     // The question marks sit closer to the child so they stay apart on shared branches.
     const t = 0.72;
     const x = parent.x + (child.x - parent.x) * t * t * (3 - 2 * t);
     const y = parent.y + (endY - parent.y) * (1.5 * t * (1 - t) + t ** 3);
-    return {parent, child, grouped, x, y,
+    return {parent, child, grouped, lossChange, x, y,
       path: `M ${parent.x} ${parent.y} C ${parent.x} ${middleY}, ${child.x} ${middleY}, ${child.x} ${endY}`};
   });
-  const viewport = useRef<HTMLDivElement>(null);
-  const rootNode = useRef<HTMLLIElement>(null);
-
   useLayoutEffect(() => {
     const measure = () => setAvailableWidth(window.innerWidth - 40);
     measure();
@@ -98,22 +225,53 @@ export default function VersionPicker({architectures, selected, current, onSelec
 
   useLayoutEffect(() => {
     const scroll = viewport.current;
-    const root = rootNode.current;
-    if (!scroll || !availableWidth) return;
-    scroll.scrollTop = scroll.scrollHeight;
-    scroll.scrollLeft = root ? root.offsetLeft + (root.offsetWidth - scroll.clientWidth) / 2 : 0;
+    const canvas = tree.current;
+    if (!scroll || !canvas || !availableWidth) return;
+    scroll.scrollLeft = canvas.offsetLeft + (canvas.offsetWidth - scroll.clientWidth) / 2;
+    scroll.scrollTop = canvas.offsetTop + canvas.offsetHeight - scroll.clientHeight;
   }, [availableWidth]);
 
+  useLayoutEffect(() => {
+    const point = anchor.current;
+    anchor.current = null;
+    const scroll = viewport.current;
+    const canvas = tree.current;
+    const node = point && nodes.find(item => item.key === point.id);
+    if (!point || !scroll || !canvas || !node) return;
+
+    const centerX = canvas.offsetLeft + node.x;
+    const centerY = canvas.offsetTop + node.y + node.height / 2;
+    const margin = 18;
+    // Hold the clicked card in place when possible and bring its full size into view.
+    const viewX = Math.max(0, (scroll.clientWidth - node.width) / 2 - margin);
+    const viewY = Math.max(0, (scroll.clientHeight - node.height) / 2 - margin);
+    const x = Math.max(-viewX, Math.min(viewX, point.x - scroll.clientWidth / 2));
+    const y = Math.max(-viewY, Math.min(viewY, point.y - scroll.clientHeight / 2));
+    scroll.scrollLeft = centerX - scroll.clientWidth / 2 - x;
+    scroll.scrollTop = centerY - scroll.clientHeight / 2 - y;
+  }, [nodes]);
+
   return (
-    <div className="version-tree-viewport" ref={viewport}>
-      <div className="version-tree" style={{width, height}}>
+    <div className="version-tree-viewport" ref={viewport} role="region" aria-label="Version tree canvas"
+      tabIndex={0} data-panning={panning} onPointerDown={startPan} onPointerMove={movePan}
+      onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan}>
+      <div className="version-tree-plane">
+      <div className="version-tree" style={{width, height}} ref={tree}>
         <svg className="version-tree-connectors" width={width} height={height} aria-hidden="true">
-          {branches.map(({child, grouped, path}) => (
-            <path key={child.key} data-grouped={grouped} data-proposed={Boolean(child.proposal)} d={path} />
-          ))}
+          {branches.map(({child, grouped, lossChange, path}) => {
+            const direction = lossChange?.direction;
+            // Use the same scale across the tree, with full color at a 10% change.
+            const magnitude = Math.min(Math.abs(lossChange?.percent ?? 10), 10);
+            const intensity = 40 + 6 * magnitude;
+            const stroke = direction && direction !== 'unchanged'
+              ? `color-mix(in oklab, var(--version-loss-color) ${intensity}%, #a9a3b0)`
+              : undefined;
+            return <path key={child.key} data-grouped={grouped} data-proposed={Boolean(child.proposal)}
+              data-loss-change={direction} style={{stroke}} d={path} />;
+          })}
         </svg>
         <ul className="version-tree-nodes" aria-label="Architecture history">
-          {nodes.map(({key, label, architecture: saved, proposal, parentArchitecture, change, x, y, height}) => {
+          {nodes.map(({key, label, architecture: saved, proposal, parentArchitecture, change, x, y, width, height}) => {
             const parentLabel = parentArchitecture && `${proposal ? 'Planned from' : 'Parent version'}: ${cardTitle(parentArchitecture)}`;
             const relationship = parentLabel && `${parentLabel}.${change ? ' ' + change : ''}`;
             const rating = proposal?.opportunity;
@@ -125,18 +283,14 @@ export default function VersionPicker({architectures, selected, current, onSelec
             const proposalDescription = proposal && [parentLabel, proposal.detail, proposal.rationale,
               breakdown && `Estimated priority. ${breakdown}`].filter(Boolean).join('\n');
             return (
-              <li key={key} className="version-tree-node" style={{left: x - cardWidth / 2, top: y, width: cardWidth, height}}
-                ref={key === nodes[0]?.key ? rootNode : undefined} aria-description={proposalDescription}>
+              <li key={key} className="version-tree-node" style={{left: x - width / 2, top: y, width, height}}
+                aria-description={proposalDescription}>
                 {saved ? (
-                  <button type="button" className="version-picker-card"
-                    aria-pressed={saved.id === selected}
-                    aria-description={[relationship, saved.id === current && 'Current project version'].filter(Boolean).join(' ') || undefined}
-                    title={[`${saved.name} · ${saved.id} · SHA-256 ${saved._hash.slice(0, 12)}`, relationship].filter(Boolean).join('\n')}
-                    onClick={() => onSelect(saved.id)}>
-                    <ArchitectureThumbnail architecture={saved} />
-                    <span>{cardTitle(saved)}</span>
-                    {saved.id === current && <CheckCircle2 size={12} className="version-card-current" aria-hidden="true" />}
-                  </button>
+                  <VersionCard architecture={saved} selected={saved.id === selected} current={saved.id === current}
+                    relationship={relationship} preview={previews.get(saved.id)}
+                    previewInFront={Boolean(previews.get(saved.id) && frontPreviewIds.includes(saved.id))}
+                    expanded={expandedIds.includes(saved.id)}
+                    onSelect={onSelect} onShowCard={showCard} onTogglePreview={togglePreview} />
                 ) : rating ? (
                   <div className="version-proposal-card" title={proposalDescription}>
                     <span>Proposal</span>
@@ -148,7 +302,7 @@ export default function VersionPicker({architectures, selected, current, onSelec
             );
           })}
         </ul>
-        {branches.map(({parent, child, x, y}) => {
+        {branches.map(({parent, child, lossChange, x, y}) => {
           const from = nodeTitle(parent);
           const to = nodeTitle(child);
           return (
@@ -160,10 +314,12 @@ export default function VersionPicker({architectures, selected, current, onSelec
                 onEscapeKeyDown={event => event.stopPropagation()}>
                 <strong>{from} → {to}</strong>
                 <p>{branchReason(parent, child)}</p>
+                {lossChange && <p>{describeLossChange(lossChange)}</p>}
               </PopoverContent>
             </Popover>
           );
         })}
+      </div>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import PreviewGallery from './PreviewGallery';
 import {supportsActivationReplay,type LayerEntry} from './ActivationWalkthrough';
 import {Architecture,Run,Saved,totalParameters,baseline} from '@/lib/contract';
 import {trainedBaselineId} from '@/lib/version-tree-layout';
+import {latestSavedRun} from '@/lib/run-history';
 
 const views = [
  {id:'training', label:'Training', Icon: Activity},
@@ -27,11 +28,6 @@ function visibleVersions(data:Data){
 function visibleCurrent(data:Data,versions:Saved<Architecture>[]){
  return versions.some(a=>a.id===data.currentVersionId)?data.currentVersionId:
   versions.find(a=>a.id===trainedBaselineId)?.id??versions[0]?.id??'';
-}
-function latestSavedRun(runs: Saved<Run>[] | undefined, architectureId: string) {
- return runs?.filter(run=>run.architectureId===architectureId)
-  .sort((a,b)=>a._savedAt.localeCompare(b._savedAt)||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id))
-  .at(-1);
 }
 const date=(s?:string|null)=>s?new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'Not yet';
 const clean=(x:Architecture|Run)=>Object.fromEntries(Object.entries(x).filter(([k])=>!k.startsWith('_')));
@@ -134,7 +130,7 @@ export default function Lab(){
      )}
     </div>
     <section className="workspace-history" id="lab-history-content" aria-label="Architecture version tree" hidden={panel!=='history'}>
-     {panel==='history'&&<VersionPicker architectures={architectures} selected={version} current={displayCurrent} onSelect={selectVersion}/>}
+     {panel==='history'&&<VersionPicker architectures={architectures} runs={data.runs} selected={version} current={displayCurrent} onSelect={selectVersion}/>}
     </section>
    </>}
   </div>

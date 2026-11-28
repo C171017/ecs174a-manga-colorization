@@ -17,6 +17,7 @@ export type PositionedVersion = {
   change?: string;
   x: number;
   y: number;
+  width: number;
   height: number;
 };
 
@@ -193,7 +194,11 @@ function countLeaves(node: VersionNode): number {
   return node.children.length ? node.children.reduce((total, child) => total + countLeaves(child), 0) : 1;
 }
 
-export function versionTreeLayout(architectures: Saved<Architecture>[], availableWidth: number) {
+export function versionTreeLayout(
+  architectures: Saved<Architecture>[],
+  availableWidth: number,
+  expanded: ReadonlySet<string> = new Set(),
+) {
   const root = rootsFor(architectures);
   const leafCount = countLeaves(root);
   const availableCardWidth = Math.floor((availableWidth - 2 * PADDING - (leafCount - 1) * COLUMN_GAP) / leafCount);
@@ -203,30 +208,50 @@ export function versionTreeLayout(architectures: Saved<Architecture>[], availabl
   const nodes: (PositionedVersion & {depth: number})[] = [];
   const links: {parent: PositionedVersion; child: PositionedVersion; grouped: boolean}[] = [];
   const rowHeights: number[] = [];
-  let nextColumn = PADDING + cardWidth / 2;
 
-  function place(node: VersionNode, depth: number, parentArchitecture?: Architecture) {
-    const height = node.architecture || node.proposal ? CARD_HEIGHT : LABEL_HEIGHT;
+  type MeasuredVersion = {
+    node: VersionNode;
+    width: number;
+    height: number;
+    children: MeasuredVersion[];
+    childWidth: number;
+    subtreeWidth: number;
+  };
+
+  function measure(node: VersionNode): MeasuredVersion {
+    const scale = node.architecture && expanded.has(node.key) ? 3 : 1;
+    const width = cardWidth * scale;
+    const height = node.architecture || node.proposal ? CARD_HEIGHT * scale : LABEL_HEIGHT;
+    const children = node.children.map(measure);
+    const childWidth = children.reduce((sum, child) => sum + child.subtreeWidth, 0)
+      + Math.max(0, children.length - 1) * COLUMN_GAP;
+    return {node, width, height, children, childWidth, subtreeWidth: Math.max(width, childWidth)};
+  }
+
+  function place(measured: MeasuredVersion, left: number, depth: number, parentArchitecture?: Architecture) {
+    const {node, width, height, children, childWidth, subtreeWidth} = measured;
     const change = parentArchitecture?.id === trainedBaselineId ? archivedTinyCnnVariants.get(node.key)?.change : undefined;
     const placed = {key: node.key, label: node.label, architecture: node.architecture,
-      proposal: node.proposal, parentArchitecture, change, depth, height, x: nextColumn, y: 0};
+      proposal: node.proposal, parentArchitecture, change, depth, width, height, x: left + subtreeWidth / 2, y: 0};
     nodes.push(placed);
     rowHeights[depth] = Math.max(rowHeights[depth] ?? 0, height);
 
-    if (!node.children.length) {
-      nextColumn += cardWidth + COLUMN_GAP;
-    } else {
-      const centers = node.children.map(child => {
-        const position = place(child, depth + 1, node.architecture);
+    if (children.length) {
+      let childLeft = left + (subtreeWidth - childWidth) / 2;
+      const centers = children.map(child => {
+        const position = place(child, childLeft, depth + 1, node.architecture);
+        childLeft += child.subtreeWidth + COLUMN_GAP;
         links.push({parent: placed, child: position, grouped: !node.architecture});
         return position.x;
       });
-      placed.x = (centers[0] + centers[centers.length - 1]) / 2;
+      const center = (centers[0] + centers[centers.length - 1]) / 2;
+      placed.x = Math.max(left + width / 2, Math.min(left + subtreeWidth - width / 2, center));
     }
     return placed;
   }
 
-  const rootPosition = place(root, 0);
+  const measured = measure(root);
+  const rootPosition = place(measured, PADDING, 0);
 
   let height = PADDING;
   const rowBottoms = rowHeights.map(rowHeight => {
@@ -238,7 +263,7 @@ export function versionTreeLayout(architectures: Saved<Architecture>[], availabl
   for (const node of nodes) {
     node.y = height - rowBottoms[node.depth] - (rowHeights[node.depth] + node.height) / 2;
   }
-  const width = nextColumn + PADDING - cardWidth / 2 - COLUMN_GAP;
+  const width = measured.subtreeWidth + 2 * PADDING;
   rootPosition.x = width / 2;
-  return {nodes, links, width, height, cardWidth};
+  return {nodes, links, width, height};
 }
