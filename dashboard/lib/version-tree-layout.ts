@@ -30,6 +30,7 @@ const ROW_GAP = 60;
 const PADDING = 8;
 
 export const trainedBaselineId = 'runpod-tinycnn-ca23b40f2578e3f9a918'; // Trial A
+const colorBinArchitectureId = 'runpod-tinycnn-color-bins-64-v1';
 const widerKernelId = 'runpod-tinycnn-b510e57ee212c1e3d5b9'; // Trial B
 
 // The original A/B/C experiment notes and the LeakyReLU run report all use Trial A as the reference.
@@ -116,6 +117,7 @@ const branchReasons = new Map([
 
 export function branchReason(parent: PositionedVersion, child: PositionedVersion) {
   if (child.proposal) return `${child.proposal.detail} ${child.proposal.rationale}`;
+  if (child.key === colorBinArchitectureId) return 'Keep the baseline feature layers and predict 64 Lab chroma bins per pixel. Decode the selected bin using the input lightness.';
   if (parent.key === trainedBaselineId) {
     const variant = archivedTinyCnnVariants.get(child.key);
     if (variant) return variant.reason;
@@ -181,6 +183,7 @@ function rootsFor(architectures: Saved<Architecture>[]) {
   const branches = proposalFamilies.map(({label, proposals}): VersionNode => {
     const children = families.get(label) ?? [];
     for (const proposal of proposals) {
+      if (proposal.key === 'proposal:color-bins' && models.has(colorBinArchitectureId)) continue;
       const {key, label: title, parentId} = proposal;
       const parent = parentId ? models.get(parentId) : undefined;
       (parent?.children ?? children).push({key, label: title, proposal, children: []});
