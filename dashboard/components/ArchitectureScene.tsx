@@ -7,8 +7,8 @@ type V=[number,number,number];
 type Point={x:number;y:number};
 const boxFaces=[[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[0,1,5,4],[3,2,6,7]];
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
-const cameraDistance=30;
-const maxYaw=Math.PI/6, maxPitch=Math.PI/8;
+const cameraDistance=44;
+const maxYaw=Math.PI/3, maxPitch=Math.PI/8;
 function contains(face:Point[],x:number,y:number){
  let inside=false;
  for(let i=0,j=face.length-1;i<face.length;j=i++){
@@ -20,7 +20,7 @@ function contains(face:Point[],x:number,y:number){
 export default function ArchitectureScene({architecture,selected,onSelect,activation}:{architecture:Architecture;selected:string;onSelect:(id:string)=>void;activation?:SceneActivation}){
  const live=!!activation;
  const activationRef=useRef(activation);
- const {multiscale,nodes}=useMemo(()=>architectureLayout(architecture,live?5.4:2.55),[architecture,live]);
+ const {multiscale,nodes}=useMemo(()=>architectureLayout(architecture,live?5.4:3.25),[architecture,live]);
  const redraw=useRef<() => void>(null);
  const canvas=useRef<HTMLCanvasElement>(null),selection=useRef(selected);
  const callback=useRef(onSelect);
@@ -30,7 +30,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  const el=canvas.current!,ctx=el.getContext('2d')!;let width=1,height=1,frame=0,dirty=true;
  let spread=1, fit=1, centerX=0, centerY=0;
  const origin={x:0,y:0};
- const initial={yaw:multiscale?-.15:-.28,pitch:multiscale?.23:.34,zoom:1,x:0,y:0},target={...initial},view={...initial};
+ const initial={yaw:0,pitch:0,zoom:1,x:0,y:0},target={...initial},view={...initial};
  redraw.current=()=>{dirty=true;wake();};
  const stops:Point[]=!live?[]:multiscale?nodes.map((n,i)=>{
   const next=nodes[i+1];
@@ -40,11 +40,20 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  const activeNode=(index:number)=>activationRef.current?.stage===index+(multiscale?0:1);
  let lastFocus=activationRef.current?.focusRequest??0,lastReset=activationRef.current?.resetRequest??0,followImage=false;
  const planeSize=multiscale?1.6:3.1;
- const planeVertices=(x:number,centerY:number,depth=0):V[]=>[[-planeSize/2,-planeSize/2],[planeSize/2,-planeSize/2],[planeSize/2,planeSize/2],[-planeSize/2,planeSize/2]].map(([dx,y])=>[x+dx+depth*.13,centerY+y-depth*.08,-depth*.22]);
+ // The broad faces lie parallel to the screen at zero yaw and pitch.
+ const panelPoint=(x:number,y:number,u:number,v:number,channel=0):V=>[
+  x+(u-.5)*planeSize+channel*.12,
+  y+(v-.5)*planeSize-channel*.08,
+  channel*.22,
+ ];
+ const planeVertices=(x:number,y:number,channel=0):V[]=>[
+  panelPoint(x,y,0,0,channel),panelPoint(x,y,1,0,channel),
+  panelPoint(x,y,1,1,channel),panelPoint(x,y,0,1,channel),
+ ];
  const nodeIndex=new Map(nodes.map((n,i)=>[n.id,i]));
  const vertices=(n:typeof nodes[number]):V[]=>{
   const d=n.depth/2,h=n.h/2,w=n.w/2;
-  return [[-d,-h,-w],[d,-h,-w],[d,h,-w],[-d,h,-w],[-d,-h,w],[d,-h,w],[d,h,w],[-d,h,w]]
+  return [[-w,-h,-d],[w,-h,-d],[w,h,-d],[-w,h,-d],[-w,-h,d],[w,-h,d],[w,h,d],[-w,h,d]]
    .map(([x,y,z])=>[x+n.x*spread,y+n.y,z+n.z]);
  };
  const route=(edge:Architecture['edges'][number]):V[]=>{
@@ -66,7 +75,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   // Widen the spacing between stages on landscape screens without stretching
   // individual tensors. Frame the whole graph, including the routed skips.
   spread=multiscale?Math.min(2.2,Math.max(1,width/Math.max(1,height-120)*.61)):1;
-  const points=[...nodes.flatMap(vertices),...architecture.edges.flatMap(route),...stops.flatMap(stop=>planeVertices(stop.x*spread,stop.y))].map(p=>camera(p,initial));
+  const points=[...nodes.flatMap(vertices),...architecture.edges.flatMap(route),...stops.flatMap(stop=>[...planeVertices(stop.x*spread,stop.y),...planeVertices(stop.x*spread,stop.y,2)])].map(p=>camera(p,initial));
   const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
   const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
   centerX=(left+right)/2;centerY=(top+bottom)/2;
@@ -75,6 +84,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   const halfFov=Math.atan(width/(2*cameraDistance*frameScale));
   const wideHalfFov=Math.min(halfFov*1.3,85*Math.PI/180);
   fit=width/(2*cameraDistance*Math.tan(wideHalfFov));
+  keepSceneInView();
   const dpr=Math.min(devicePixelRatio,2);
   el.width=width*dpr;el.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
   dirty=true;wake();
@@ -99,7 +109,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
    for(let row=0;row<grid;row++)for(let col=0;col<grid;col++){
     const uv=[[col/grid,row/grid],[(col+1)/grid,row/grid],[(col+1)/grid,(row+1)/grid],[col/grid,(row+1)/grid]];
     const src=uv.map(([u,v])=>({x:u*img.naturalWidth,y:v*img.naturalHeight}));
-    const dst=uv.map(([u,v])=>project([x+(u-.5)*planeSize+depth*.13,y+(v-.5)*planeSize-depth*.08,-depth*.22]));
+    const dst=uv.map(([u,v])=>project(panelPoint(x,y,u,v,depth)));
     paintTriangle(img,[src[0],src[1],src[2]],[dst[0],dst[1],dst[2]]);paintTriangle(img,[src[0],src[2],src[3]],[dst[0],dst[2],dst[3]]);
    }
   }
@@ -109,7 +119,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  function draw(){ctx.clearRect(0,0,width,height);hits=[];
 
  const faces:{p:V[];color:string;d:number;active:boolean}[]=[];
- nodes.forEach(n=>{const verts=vertices(n);const active=live?activeNode(nodes.indexOf(n)):selection.current===n.id;boxFaces.forEach((f,i)=>{const p=f.map(v=>verts[v]);faces.push({p,color:n.color+(i===4?'dd':i===3?'b5':'66'),d:p.reduce((s,v)=>s+project(v).d,0)/4,active});});const center=project([n.x*spread,n.y,n.z]),corners=verts.map(project);hits.push({id:n.id,x:center.x,y:center.y,faces:boxFaces.map(face=>face.map(i=>corners[i])),labelY:Math.max(...corners.map(c=>c.y))+14});});
+ nodes.forEach(n=>{const verts=vertices(n);const active=live?activeNode(nodes.indexOf(n)):selection.current===n.id;boxFaces.forEach((f,i)=>{const p=f.map(v=>verts[v]);faces.push({p,color:n.color+(i===0?'b5':i===4?'dd':'66'),d:p.reduce((s,v)=>s+project(v).d,0)/4,active});});const center=project([n.x*spread,n.y,n.z]),corners=verts.map(project);hits.push({id:n.id,x:center.x,y:center.y,faces:boxFaces.map(face=>face.map(i=>corners[i])),labelY:Math.max(...corners.map(c=>c.y))+14});});
  // Clip edges to the projected cuboids; arrowheads follow the actual
  // edge direction when the camera is orbited or the connection is vertical.
  function boundary(hit:typeof hits[number], toward:Point){
@@ -136,10 +146,22 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   ctx.lineTo(end.x-6*dx-3*dy,end.y-6*dy+3*dx);ctx.closePath();ctx.fill();
  }
  faces.sort((a,b)=>b.d-a.d).forEach(f=>{ctx.beginPath();f.p.forEach((v,i)=>{const p=project(v);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.active?'#fff':'#ffffff52';ctx.lineWidth=f.active?1.8:.8;ctx.stroke();});
- nodes.forEach((n,index)=>{if(n.type==='conv'){for(let i=1;i<Math.min(n.shape[2],7);i++){const x=n.x*spread-n.depth/2+n.depth*i/Math.min(n.shape[2],7);line([[x,n.y-n.h/2,n.z+n.w/2],[x,n.y+n.h/2,n.z+n.w/2]],'#ffffff38');}}
+ nodes.forEach((n,index)=>{
+ if(n.type==='conv'){
+  const x=n.x*spread+(view.yaw<0?-1:1)*n.w/2;
+  const divisions=Math.min(n.shape[2],7);
+  for(let i=1;i<divisions;i++){
+   const z=n.z+n.depth*(i/divisions-.5);
+   line([[x,n.y-n.h/2,z],[x,n.y+n.h/2,z]],'#ffffff38');
+  }
+ }
  const {x,y,labelY,faces}=hits[index],active=live?activeNode(index):selection.current===n.id;
  ctx.textAlign='center';ctx.font='600 11px ui-monospace, monospace';ctx.fillStyle=active?'#fff':'#bcbcbc';
- const label=live&&!multiscale&&width>=700?`${String(index+1).padStart(2,'0')} · ${n.type==='relu'?'ReLU':'Conv'} ${n.id.replace(/\D/g,'')}`:String(index+1).padStart(2,'0');
+ const ordinal=String(index+1).padStart(2,'0');
+ const stageLabel=live&&!multiscale&&width>=700&&['conv','relu'].includes(n.type)
+  ? `${ordinal} · ${n.type==='relu'?'ReLU':'Conv'} ${n.id.replace(/\D/g,'')}` : ordinal;
+ const label=!multiscale&&width>=700&&n.type==='conv'&&n.kernel
+  ? `${stageLabel} · ${n.kernel}×${n.kernel}` : stageLabel;
  const external=multiscale&&n.scale>1&&n.scale<32;
  if(external){
   const columns=faces.flat().map(p=>p.x);
@@ -152,8 +174,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  if(live&&activationRef.current){
   const a=activationRef.current,images=a.images;
   for(let i=Math.max(0,images.length-1);i>=0;i--)paintPlane(images[i],plane.x*spread,plane.y,i);
-  if(width>=700){const q=project([plane.x*spread,plane.y+planeSize/2+.35,0]);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='600 12px system-ui';ctx.fillText(a.label,q.x,q.y);ctx.fillStyle='#b5c7b8';ctx.font='10px ui-monospace,monospace';ctx.fillText(a.loading?'Loading actual tensor…':a.channelLabel,q.x,q.y+16);}
-  if(images.length){const p=project([plane.x*spread+(a.point.x/1024-.5)*planeSize,plane.y+(a.point.y/1024-.5)*planeSize,0]);ctx.strokeStyle='#e49b52';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.moveTo(p.x-7,p.y);ctx.lineTo(p.x+7,p.y);ctx.moveTo(p.x,p.y-7);ctx.lineTo(p.x,p.y+7);ctx.stroke();}
+  if(images.length){const p=project(panelPoint(plane.x*spread,plane.y,a.point.x/1024,a.point.y/1024));ctx.strokeStyle='#e49b52';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.moveTo(p.x-7,p.y);ctx.lineTo(p.x+7,p.y);ctx.moveTo(p.x,p.y-7);ctx.lineTo(p.x,p.y+7);ctx.stroke();}
  }
  }
  let lastSelected='';
@@ -182,10 +203,43 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   if(moving)wake();
  }
 
- const rotate=(yaw:number,pitch:number)=>{
+ const orbitPoint=(anchor:Point,from=target):V|undefined=>{
+  // Cast a ray through the zoomed viewport and intersect the layer-center plane.
+  const px=(anchor.x-origin.x-from.x)/(fit*from.zoom)+centerX;
+  const py=(anchor.y-origin.y-from.y)/(fit*from.zoom)+centerY;
+  const cy=Math.cos(from.yaw),sy=Math.sin(from.yaw),cp=Math.cos(from.pitch),sp=Math.sin(from.pitch);
+  const toWorld=([xx,yy,d]:V):V=>{
+   const zz=d*cp-yy*sp;
+   return [xx*cy-zz*sy,yy*cp+d*sp,xx*sy+zz*cy];
+  };
+  const eye=toWorld([0,0,-cameraDistance]);
+  const ray=toWorld([px,py,cameraDistance]);
+  if(ray[2]<=.001)return;
+  const distance=-eye[2]/ray[2];
+  return [eye[0]+distance*ray[0],eye[1]+distance*ray[1],0];
+ };
+ const keepSceneInView=()=>{
+  const points=nodes.flatMap(vertices).map(p=>camera(p,target));
+  const scale=fit*target.zoom;
+  const keepVisible=(positions:number[],offset:number,extent:number,margin:number)=>{
+   return clamp(offset,margin-Math.max(...positions),extent-margin-Math.min(...positions));
+  };
+  target.x=keepVisible(points.map(p=>origin.x+(p.x-centerX)*scale),target.x,width,Math.min(32,width/4));
+  // Leave enough of the scene below the version cards and above the replay controls.
+  target.y=keepVisible(points.map(p=>origin.y+(p.y-centerY)*scale),target.y,height,Math.min(160,height/3));
+ };
+ const rotate=(yaw:number,pitch:number,pivot=target.zoom>1?orbitPoint(origin):undefined)=>{
   followImage=false;
-  target.yaw=clamp(target.yaw+yaw,-maxYaw,maxYaw);
-  target.pitch=clamp(target.pitch+pitch,-maxPitch,maxPitch);
+  const before=pivot&&camera(pivot,target);
+  const sensitivity=1/Math.max(1,target.zoom);
+  target.yaw=clamp(target.yaw+yaw*sensitivity,-maxYaw,maxYaw);
+  target.pitch=clamp(target.pitch+pitch*sensitivity,-maxPitch,maxPitch);
+  if(pivot&&before){
+   const after=camera(pivot,target);
+   target.x+=(before.x-after.x)*fit*target.zoom;
+   target.y+=(before.y-after.y)*fit*target.zoom;
+  }
+  keepSceneInView();
  };
  const pan=(dx:number,dy:number)=>{
   followImage=false;
@@ -195,6 +249,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   const shift=(offset:number,delta:number,max:number)=>clamp(offset+delta,Math.min(-max,offset),Math.max(max,offset));
   target.x=shift(target.x,dx,width*limit);
   target.y=shift(target.y,dy,height*limit);
+  keepSceneInView();
  };
  const canvasPoint=(clientX:number,clientY:number)=>{
   const r=el.getBoundingClientRect();
@@ -209,17 +264,22 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   target.x=destination.x-origin.x-(anchor.x-origin.x-from.x)*ratio;
   target.y=destination.y-origin.y-(anchor.y-origin.y-from.y)*ratio;
   target.zoom=next;
+  keepSceneInView();
  };
  const pointers=new Map<number,Point>();
  const pinchSample=()=>{
   const [a,b]=pointers.values();
   return {distance:Math.hypot(a.x-b.x,a.y-b.y),center:canvasPoint((a.x+b.x)/2,(a.y+b.y)/2)};
  };
- let down:{button:number}|null=null,moved=0,pinch:ReturnType<typeof pinchSample>|null=null,gestureZoom:number|null=null;
+ let down:{button:number;pivot?:V}|null=null,moved=0,pinch:ReturnType<typeof pinchSample>|null=null,gestureZoom:number|null=null;
  const pd=(e:PointerEvent)=>{
   el.focus();el.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pointers.size===1){down={button:e.button};moved=0;}
+  if(pointers.size===1){
+   const point=canvasPoint(e.clientX,e.clientY);
+   down={button:e.button,pivot:target.zoom>1?orbitPoint(point):undefined};
+   moved=0;
+  }
   if(pointers.size===2){
    pinch=pinchSample();
    moved=5; // A two-finger gesture should never select a block on release.
@@ -236,7 +296,7 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
    pinch=next;
   }else if(pointers.size===1){
    if(e.shiftKey||down.button!==0)pan(dx,dy);
-   else rotate(-dx*.006,dy*.006);
+   else rotate(-dx*.006,dy*.006,down.pivot);
   }
   wake();
  };
