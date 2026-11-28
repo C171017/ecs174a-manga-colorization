@@ -1,0 +1,1191 @@
+{
+  "schemaVersion": 1,
+  "architectures": [
+    {
+      "id": "runpod-tinycnn-53ba78976733d20f40d9",
+      "name": "RunPod · 3×3 · C16 · identity · LeakyReLU",
+      "createdAt": "1970-01-01T00:00:00.000Z",
+      "status": "implemented",
+      "description": "Recorded RunPod tinyCNN: 1→16→16→3; two LeakyReLU layers and identity RGB output.",
+      "loss": "L1 / absolute RGB error",
+      "receptiveField": 7,
+      "nodes": [
+        {
+          "id": "input",
+          "label": "Grayscale",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ]
+        },
+        {
+          "id": "conv1",
+          "label": "Convolution 1",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 1,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "label": "LeakyReLU",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0,
+          "description": "Negative slope 0.01"
+        },
+        {
+          "id": "conv2",
+          "label": "Convolution 2",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "label": "LeakyReLU",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0,
+          "description": "Negative slope 0.01"
+        },
+        {
+          "id": "conv3",
+          "label": "Convolution 3",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "output",
+          "label": "RGB prediction",
+          "type": "output",
+          "shape": [
+            "H",
+            "W",
+            3
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "conv1",
+          "kind": "flow"
+        },
+        {
+          "from": "conv1",
+          "to": "relu1",
+          "kind": "flow"
+        },
+        {
+          "from": "relu1",
+          "to": "conv2",
+          "kind": "flow"
+        },
+        {
+          "from": "conv2",
+          "to": "relu2",
+          "kind": "flow"
+        },
+        {
+          "from": "relu2",
+          "to": "conv3",
+          "kind": "flow"
+        },
+        {
+          "from": "conv3",
+          "to": "output",
+          "kind": "flow"
+        }
+      ],
+      "source": "Archived RunPod trainer and checkpoint metadata; topology verified against weight shapes",
+      "coreML": "Not converted or verified"
+    },
+    {
+      "id": "runpod-tinycnn-ca23b40f2578e3f9a918",
+      "name": "RunPod · 3×3 · C16 · identity",
+      "createdAt": "1970-01-01T00:00:00.000Z",
+      "status": "implemented",
+      "description": "Recorded RunPod tinyCNN: 1→16→16→3; two ReLU layers and identity RGB output.",
+      "loss": "L1 / absolute RGB error",
+      "receptiveField": 7,
+      "nodes": [
+        {
+          "id": "input",
+          "label": "Grayscale",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ]
+        },
+        {
+          "id": "conv1",
+          "label": "Convolution 1",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 1,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "label": "ReLU",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv2",
+          "label": "Convolution 2",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "label": "ReLU",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv3",
+          "label": "Convolution 3",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "output",
+          "label": "RGB prediction",
+          "type": "output",
+          "shape": [
+            "H",
+            "W",
+            3
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "conv1",
+          "kind": "flow"
+        },
+        {
+          "from": "conv1",
+          "to": "relu1",
+          "kind": "flow"
+        },
+        {
+          "from": "relu1",
+          "to": "conv2",
+          "kind": "flow"
+        },
+        {
+          "from": "conv2",
+          "to": "relu2",
+          "kind": "flow"
+        },
+        {
+          "from": "relu2",
+          "to": "conv3",
+          "kind": "flow"
+        },
+        {
+          "from": "conv3",
+          "to": "output",
+          "kind": "flow"
+        }
+      ],
+      "source": "Archived RunPod trainer and checkpoint metadata; topology verified against weight shapes",
+      "coreML": "Not converted or verified"
+    },
+    {
+      "id": "runpod-tinycnn-b510e57ee212c1e3d5b9",
+      "name": "RunPod · 5×5 · C16 · identity",
+      "createdAt": "1970-01-01T00:00:00.000Z",
+      "status": "implemented",
+      "description": "Recorded RunPod tinyCNN: 1→16→16→3; two ReLU layers and identity RGB output.",
+      "loss": "L1 / absolute RGB error",
+      "receptiveField": 13,
+      "nodes": [
+        {
+          "id": "input",
+          "label": "Grayscale",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ]
+        },
+        {
+          "id": "conv1",
+          "label": "Convolution 1",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 5,
+          "stride": 1,
+          "padding": 2,
+          "inChannels": 1,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "label": "ReLU",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv2",
+          "label": "Convolution 2",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "kernel": 5,
+          "stride": 1,
+          "padding": 2,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "label": "ReLU",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv3",
+          "label": "Convolution 3",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 5,
+          "stride": 1,
+          "padding": 2,
+          "inChannels": 16,
+          "bias": true
+        },
+        {
+          "id": "output",
+          "label": "RGB prediction",
+          "type": "output",
+          "shape": [
+            "H",
+            "W",
+            3
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "conv1",
+          "kind": "flow"
+        },
+        {
+          "from": "conv1",
+          "to": "relu1",
+          "kind": "flow"
+        },
+        {
+          "from": "relu1",
+          "to": "conv2",
+          "kind": "flow"
+        },
+        {
+          "from": "conv2",
+          "to": "relu2",
+          "kind": "flow"
+        },
+        {
+          "from": "relu2",
+          "to": "conv3",
+          "kind": "flow"
+        },
+        {
+          "from": "conv3",
+          "to": "output",
+          "kind": "flow"
+        }
+      ],
+      "source": "Archived RunPod trainer and checkpoint metadata; topology verified against weight shapes",
+      "coreML": "Not converted or verified"
+    },
+    {
+      "id": "runpod-tinycnn-6194194d4c2f197300dc",
+      "name": "RunPod · 3×3 · C32 · identity",
+      "createdAt": "1970-01-01T00:00:00.000Z",
+      "status": "implemented",
+      "description": "Recorded RunPod tinyCNN: 1→32→32→3; two ReLU layers and identity RGB output.",
+      "loss": "L1 / absolute RGB error",
+      "receptiveField": 7,
+      "nodes": [
+        {
+          "id": "input",
+          "label": "Grayscale",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ]
+        },
+        {
+          "id": "conv1",
+          "label": "Convolution 1",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            32
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 1,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "label": "ReLU",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            32
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv2",
+          "label": "Convolution 2",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            32
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 32,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "label": "ReLU",
+          "type": "relu",
+          "shape": [
+            "H",
+            "W",
+            32
+          ],
+          "parameters": 0
+        },
+        {
+          "id": "conv3",
+          "label": "Convolution 3",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 3,
+          "stride": 1,
+          "padding": 1,
+          "inChannels": 32,
+          "bias": true
+        },
+        {
+          "id": "output",
+          "label": "RGB prediction",
+          "type": "output",
+          "shape": [
+            "H",
+            "W",
+            3
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "conv1",
+          "kind": "flow"
+        },
+        {
+          "from": "conv1",
+          "to": "relu1",
+          "kind": "flow"
+        },
+        {
+          "from": "relu1",
+          "to": "conv2",
+          "kind": "flow"
+        },
+        {
+          "from": "conv2",
+          "to": "relu2",
+          "kind": "flow"
+        },
+        {
+          "from": "relu2",
+          "to": "conv3",
+          "kind": "flow"
+        },
+        {
+          "from": "conv3",
+          "to": "output",
+          "kind": "flow"
+        }
+      ],
+      "source": "Archived RunPod trainer and checkpoint metadata; topology verified against weight shapes",
+      "coreML": "Not converted or verified"
+    }
+  ],
+  "runs": [
+    {
+      "id": "runpod-session-13d068a9e088e6682bf105f7",
+      "runId": "runpod-aa974842d2fb1bd19bdd05b9",
+      "architectureId": "runpod-tinycnn-53ba78976733d20f40d9",
+      "createdAt": "2026-11-07T00:17:35.000Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "native",
+      "cropSize": null,
+      "hyperparameters": {
+        "batch_size": 2,
+        "learning_rate": 0.001,
+        "loss": "l1",
+        "precision": "fp32",
+        "completed_epochs": 10,
+        "best_epoch": 5,
+        "optimizer_steps": 46280,
+        "preview_available": 6,
+        "preview_requested": 6,
+        "stop_reason": "early_stopping",
+        "best_step": 23140,
+        "hidden_activation": "leaky_relu",
+        "negative_slope": 0.01
+      },
+      "hardware": "NVIDIA GeForce RTX 4090",
+      "durationSeconds": 4620.283531929017,
+      "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82",
+      "source": "Original RunPod trainer archive; source code hashes {\"__init__.py\":\"6e1db8a4bd9c92af864b0a09d7da4cc5085941750de2fcc92ff37e236c1e3261\",\"audit.py\":\"b826595404843075b5d7c5a9e026992124504edfa6d33204caea63644a8bf93a\",\"common.py\":\"7a1842c34a028fc63bab97ba5ff3f5c7ea82e302a9c760a2763913f2709f0922\",\"data.py\":\"2e7b6932375a4584a56e6fbf133771105ecf7c24ddc372b6e5272de7067ae4e7\",\"model.py\":\"0a959ea1a60342d5fbaf6b00b45d73bb8d88b6566be3d0ba95221a759223ac61\",\"quarantine.py\":\"173260ae9e2d3ff0835332b11127d88e70ff894ffa43d2f8df8e45d22da20d0a\",\"run.py\":\"00cb2badfbc814d1b900a48a48d2b724e1d55a6b7aa2b9c708b97774d09224c4\",\"stopping.py\":\"c270946a356703bb4615c15b629bc9d3f72d749c5bf6e2c111c7e29f9851b110\"}",
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.025015336362335928,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.002471062684750223,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82"
+        }
+      ],
+      "history": [
+        {
+          "step": 4628,
+          "train": 0.056041357531008494,
+          "validation": 0.02938702903934181
+        },
+        {
+          "step": 9256,
+          "train": 0.04992412953073514,
+          "validation": 0.027272722899779868
+        },
+        {
+          "step": 13884,
+          "train": 0.04902336668859119,
+          "validation": 0.027182906330156513
+        },
+        {
+          "step": 18512,
+          "train": 0.04875198518057358,
+          "validation": 0.028626979433568
+        },
+        {
+          "step": 23140,
+          "train": 0.048447447637753153,
+          "validation": 0.025015336362335928
+        },
+        {
+          "step": 27768,
+          "train": 0.048322924595931974,
+          "validation": 0.02695922864919531
+        },
+        {
+          "step": 32396,
+          "train": 0.04809667178118216,
+          "validation": 0.028480498040776615
+        },
+        {
+          "step": 37024,
+          "train": 0.04795941592615273,
+          "validation": 0.025825337111732252
+        },
+        {
+          "step": 41652,
+          "train": 0.047731738807588235,
+          "validation": 0.0366307519960538
+        },
+        {
+          "step": 46280,
+          "train": 0.0475197245579702,
+          "validation": 0.029857236756626226
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7",
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/c4c9f9efb8c1069685cd6adab66ff5eec89f79c1b97476ed4b13ea9f810c0bbc.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:70; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d",
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/da31d5fe7efd8f481e60e1478d7770aadb7eeb593ef11925a8eb1a5b754badb6.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:71; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541",
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/fec15752bb92f84eb7a7d4178941b46365275b1155c8abc1f533cc4a5900f030.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:72; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-ba0822377ec7613031f4a588",
+          "input": "assets/704d022de5e7b74e1e8b12a64d06e310e14f55ebdfac2ff3c17063d419fc0346.jpg",
+          "prediction": "assets/2a63a37194259c601f866aca644e58d075545392e962d0470b8fbdca41be56fc.jpg",
+          "target": "assets/adb23b12ace4ffa6b44cf7e1f0b9675fb7a96f2fa74ae5b5ee86226be5d9a25e.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:73; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-1c4ac4fbd85e72946e0d3337",
+          "input": "assets/a17f508a1c2397ccae8b0e4e675e9ed4a78cf76de9f5f9bc0fdc4a3a262c589f.jpg",
+          "prediction": "assets/de01d56136e9fbc38b9ca29e1d8095068c283326d4ea287986945d75c16eafc1.jpg",
+          "target": "assets/55e263595f75b0bd61f005006b89915ed0f99a624b3e3b83c9334d46b95d1c15.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:74; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-b71809b4aa3d3e4a698d7d09",
+          "input": "assets/92acdbc2c43ab0674c621702c93c9b5daf09c342f46dfc6723d56dff4128abe4.jpg",
+          "prediction": "assets/fe2d9b8443a386d9674760fdd39d288f51ded6d64880c27dd8225b385c42bfa6.jpg",
+          "target": "assets/f4a44d20a3c3095252ad1ff69d318f4a74cac2884fb16674e307ac47fc5ca57b.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:aa974842d2fb1bd19bdd05b98841f896171fdbed9552cd4bd570449622ef5e82",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:75; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        }
+      ],
+      "notes": "Completed archived RunPod training session; no local training or new inference. Best-checkpoint previews and metrics; history contains epoch-averaged train l1 and validation MAE at actual optimizer steps, omitting batch-level points. Duration is original training elapsed time; createdAt is checkpoint mtime. Validation example selection is original trainer order, not random. Display images resized/compressed; metrics retain recorded precision. Not a live MLflow run."
+    },
+    {
+      "id": "runpod-session-35aaef1bfca3ebee9ace0d83",
+      "runId": "runpod-1a3cdc2fadd7090718d4ca54",
+      "architectureId": "runpod-tinycnn-ca23b40f2578e3f9a918",
+      "createdAt": "2026-11-06T08:06:10.000Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "native",
+      "cropSize": null,
+      "hyperparameters": {
+        "batch_size": 2,
+        "learning_rate": 0.001,
+        "loss": "l1",
+        "precision": "fp32",
+        "completed_epochs": 10,
+        "best_epoch": 5,
+        "optimizer_steps": 46280,
+        "preview_available": 6,
+        "preview_requested": 6,
+        "stop_reason": "early_stopping",
+        "best_step": 23140,
+        "hidden_activation": "relu"
+      },
+      "hardware": "NVIDIA GeForce RTX 4090",
+      "durationSeconds": 3032.8938063459937,
+      "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7",
+      "source": "Original RunPod trainer archive; source code hashes {\"__init__.py\":\"6e1db8a4bd9c92af864b0a09d7da4cc5085941750de2fcc92ff37e236c1e3261\",\"audit.py\":\"b826595404843075b5d7c5a9e026992124504edfa6d33204caea63644a8bf93a\",\"common.py\":\"a2c85b5a5072383f56dd3a258c91ee51647694eb2a0476e0d5736f97fdff11c0\",\"data.py\":\"2e7b6932375a4584a56e6fbf133771105ecf7c24ddc372b6e5272de7067ae4e7\",\"model.py\":\"94500cbe15084f7ee389fb598722844d47f22375f40208fbd87c8a1b3b93e2cc\",\"quarantine.py\":\"173260ae9e2d3ff0835332b11127d88e70ff894ffa43d2f8df8e45d22da20d0a\",\"run.py\":\"00cb2badfbc814d1b900a48a48d2b724e1d55a6b7aa2b9c708b97774d09224c4\",\"stopping.py\":\"c270946a356703bb4615c15b629bc9d3f72d749c5bf6e2c111c7e29f9851b110\"}",
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.02498021124480367,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.0024271396816468397,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7"
+        }
+      ],
+      "history": [
+        {
+          "step": 4628,
+          "train": 0.05634051889658119,
+          "validation": 0.02651858576075431
+        },
+        {
+          "step": 9256,
+          "train": 0.0496234776525643,
+          "validation": 0.031049198871268904
+        },
+        {
+          "step": 13884,
+          "train": 0.04893235791794581,
+          "validation": 0.02885266326754195
+        },
+        {
+          "step": 18512,
+          "train": 0.048748486424252384,
+          "validation": 0.032053774624441485
+        },
+        {
+          "step": 23140,
+          "train": 0.04843225703317609,
+          "validation": 0.02498021124480367
+        },
+        {
+          "step": 27768,
+          "train": 0.04818363781285843,
+          "validation": 0.027026603494096937
+        },
+        {
+          "step": 32396,
+          "train": 0.048018969711457665,
+          "validation": 0.025141276137552435
+        },
+        {
+          "step": 37024,
+          "train": 0.047936841276655935,
+          "validation": 0.02512106559970523
+        },
+        {
+          "step": 41652,
+          "train": 0.047734269441917,
+          "validation": 0.029860290304774644
+        },
+        {
+          "step": 46280,
+          "train": 0.047617498306765836,
+          "validation": 0.026079478619102075
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7",
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/20a61e14961ffa829233cbdd946f936ca0ab894c1bc700bcb3bb77a3caf02fb6.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:70; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d",
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/dfca968945368796dbe537c6bb7516ba48bba670db94c5cd9b609afc2beef2b5.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:71; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541",
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/a35188bc4beccc3f99e9024d969d211c2c166038c6973621ea1ee9b32dc3100e.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:72; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-ba0822377ec7613031f4a588",
+          "input": "assets/704d022de5e7b74e1e8b12a64d06e310e14f55ebdfac2ff3c17063d419fc0346.jpg",
+          "prediction": "assets/b8d5f952e2f9d4d4615ae6cc05dc62c18fbb7ef3d8ca0beb18e2688a1de7fd88.jpg",
+          "target": "assets/adb23b12ace4ffa6b44cf7e1f0b9675fb7a96f2fa74ae5b5ee86226be5d9a25e.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:73; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-1c4ac4fbd85e72946e0d3337",
+          "input": "assets/a17f508a1c2397ccae8b0e4e675e9ed4a78cf76de9f5f9bc0fdc4a3a262c589f.jpg",
+          "prediction": "assets/aea2ca492e016cbb7d489aa532b9d6e251d2fc03f796f14771f272144b744a96.jpg",
+          "target": "assets/55e263595f75b0bd61f005006b89915ed0f99a624b3e3b83c9334d46b95d1c15.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:74; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-b71809b4aa3d3e4a698d7d09",
+          "input": "assets/92acdbc2c43ab0674c621702c93c9b5daf09c342f46dfc6723d56dff4128abe4.jpg",
+          "prediction": "assets/1804cf184b2b5494df543c50f2f44215b946c8f006065ffa65dcb122e2c5e837.jpg",
+          "target": "assets/f4a44d20a3c3095252ad1ff69d318f4a74cac2884fb16674e307ac47fc5ca57b.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:1a3cdc2fadd7090718d4ca5439c52817ed0f0f6a700b7fca0a357b0b4ea297a7",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:75; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        }
+      ],
+      "notes": "Completed archived RunPod training session; no local training or new inference. Best-checkpoint previews and metrics; history contains epoch-averaged train l1 and validation MAE at actual optimizer steps, omitting batch-level points. Duration is original training elapsed time; createdAt is checkpoint mtime. Validation example selection is original trainer order, not random. Display images resized/compressed; metrics retain recorded precision. Not a live MLflow run."
+    },
+    {
+      "id": "runpod-session-3b95af760635263d2c43aaf2",
+      "runId": "runpod-c604b7b6da392565880979fc",
+      "architectureId": "runpod-tinycnn-b510e57ee212c1e3d5b9",
+      "createdAt": "2026-11-06T08:01:07.000Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "native",
+      "cropSize": null,
+      "hyperparameters": {
+        "batch_size": 2,
+        "learning_rate": 0.001,
+        "loss": "l1",
+        "precision": "fp32",
+        "completed_epochs": 10,
+        "best_epoch": 5,
+        "optimizer_steps": 46280,
+        "preview_available": 6,
+        "preview_requested": 6,
+        "stop_reason": "early_stopping",
+        "best_step": 23140,
+        "hidden_activation": "relu"
+      },
+      "hardware": "NVIDIA GeForce RTX 4090",
+      "durationSeconds": 3264.5003926330246,
+      "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97",
+      "source": "Original RunPod trainer archive; source code hashes {\"__init__.py\":\"a70839c703b4dbe5f4a283b0aeabf5e255bee7db1e9934323cb7a471c2d22a41\",\"audit.py\":\"b826595404843075b5d7c5a9e026992124504edfa6d33204caea63644a8bf93a\",\"common.py\":\"82849ec29a998837a1865225d76e7d6f7f6297ed1ae72a720652c3c7fd215ff7\",\"data.py\":\"2e7b6932375a4584a56e6fbf133771105ecf7c24ddc372b6e5272de7067ae4e7\",\"model.py\":\"4882e857e7f4a2cb4c1fad48042383a011bb0c93a617cf329949d2553d499a07\",\"run.py\":\"d42e41b3b99a2a2be93e2e02f456543e9f8f60f0bbedd26e4e6d70a4acc5b068\",\"stopping.py\":\"ff9f0d418c11600dee8aca1388c9b501c5b4fb9ff2ce7dcca0991b908e416d52\"}",
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.02689398167426957,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.0026885943980151086,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97"
+        }
+      ],
+      "history": [
+        {
+          "step": 4628,
+          "train": 0.05712657385117811,
+          "validation": 0.033317569393670386
+        },
+        {
+          "step": 9256,
+          "train": 0.05129453962430285,
+          "validation": 0.03337264770135295
+        },
+        {
+          "step": 13884,
+          "train": 0.0501390745595645,
+          "validation": 0.029601227310467142
+        },
+        {
+          "step": 18512,
+          "train": 0.049278222074151556,
+          "validation": 0.028358496952304798
+        },
+        {
+          "step": 23140,
+          "train": 0.04897698870603939,
+          "validation": 0.02689398167426957
+        },
+        {
+          "step": 27768,
+          "train": 0.04858697053036984,
+          "validation": 0.02880070089636954
+        },
+        {
+          "step": 32396,
+          "train": 0.04852616748335328,
+          "validation": 0.0276446183949096
+        },
+        {
+          "step": 37024,
+          "train": 0.04835999893232866,
+          "validation": 0.027875345644281613
+        },
+        {
+          "step": 41652,
+          "train": 0.04806103341700031,
+          "validation": 0.0320153792996622
+        },
+        {
+          "step": 46280,
+          "train": 0.04803942445995661,
+          "validation": 0.02864918224437066
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7",
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/a0e279a714bbb5618c6312ce9e337e978c11cd03d61c705d6de419454a2e7874.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:70; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d",
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/7fdef4c04b1d87e2fb526631ca4f6da33f6f52cd51fc24790d6a8df0cd49354c.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:71; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541",
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/0227c2cc82e37b7d1aa3fa4ec2e1c1ab6ae05a83c3a61edb9e0591a9b9fba948.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:72; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-ba0822377ec7613031f4a588",
+          "input": "assets/704d022de5e7b74e1e8b12a64d06e310e14f55ebdfac2ff3c17063d419fc0346.jpg",
+          "prediction": "assets/20d4c648d93c2f3ce3619703ec9f62475ff6031830ca71e6fec690bf69c4d9c0.jpg",
+          "target": "assets/adb23b12ace4ffa6b44cf7e1f0b9675fb7a96f2fa74ae5b5ee86226be5d9a25e.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:73; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-1c4ac4fbd85e72946e0d3337",
+          "input": "assets/a17f508a1c2397ccae8b0e4e675e9ed4a78cf76de9f5f9bc0fdc4a3a262c589f.jpg",
+          "prediction": "assets/d026068eb636abffe0c9935ceb7632ae6120ea616708f4dc2cedbdf5e87ca9ef.jpg",
+          "target": "assets/55e263595f75b0bd61f005006b89915ed0f99a624b3e3b83c9334d46b95d1c15.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:74; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-b71809b4aa3d3e4a698d7d09",
+          "input": "assets/92acdbc2c43ab0674c621702c93c9b5daf09c342f46dfc6723d56dff4128abe4.jpg",
+          "prediction": "assets/6be7a7955dd4bbcce9288a2755ec9c70d430b9870e1933dc2e2b5a350f16e43c.jpg",
+          "target": "assets/f4a44d20a3c3095252ad1ff69d318f4a74cac2884fb16674e307ac47fc5ca57b.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:c604b7b6da392565880979fc752097ae6385da61601742a855628cca01ceda97",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:75; best epoch 5, step 23140. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        }
+      ],
+      "notes": "Completed archived RunPod training session; no local training or new inference. Best-checkpoint previews and metrics; history contains epoch-averaged train l1 and validation MAE at actual optimizer steps, omitting batch-level points. Duration is original training elapsed time; createdAt is checkpoint mtime. Validation example selection is original trainer order, not random. Display images resized/compressed; metrics retain recorded precision. Not a live MLflow run."
+    },
+    {
+      "id": "runpod-session-3f35ff65e789879e4c148f3d",
+      "runId": "runpod-0fb11802be4c4c8226247b79",
+      "architectureId": "runpod-tinycnn-6194194d4c2f197300dc",
+      "createdAt": "2026-11-06T08:17:21.000Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "native",
+      "cropSize": null,
+      "hyperparameters": {
+        "batch_size": 2,
+        "learning_rate": 0.001,
+        "loss": "l1",
+        "precision": "fp32",
+        "completed_epochs": 10,
+        "best_epoch": 7,
+        "optimizer_steps": 46280,
+        "preview_available": 6,
+        "preview_requested": 6,
+        "stop_reason": "epoch_cap",
+        "best_step": 32396,
+        "hidden_activation": "relu"
+      },
+      "hardware": "NVIDIA GeForce RTX 4090",
+      "durationSeconds": 3164.0867192859296,
+      "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c",
+      "source": "Original RunPod trainer archive; source code hashes {\"__init__.py\":\"6e1db8a4bd9c92af864b0a09d7da4cc5085941750de2fcc92ff37e236c1e3261\",\"audit.py\":\"b826595404843075b5d7c5a9e026992124504edfa6d33204caea63644a8bf93a\",\"common.py\":\"e82cb0f860344367dcbdf8f30c57f699d811d0fb3f17babb2c58830002b38f4a\",\"data.py\":\"2e7b6932375a4584a56e6fbf133771105ecf7c24ddc372b6e5272de7067ae4e7\",\"model.py\":\"306d8a40e4c7c4f518a20fd632a855e9bcfb297153b2649cd10d8c6253ed2db8\",\"run.py\":\"b7c216afe1a8d14ce3e2a0796b2a0ebe929d236468d0d7c2cdb1a51db96c9495\"}",
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.025332041588217665,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.0025627345691844805,
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "split": "validation",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c"
+        }
+      ],
+      "history": [
+        {
+          "step": 4628,
+          "train": 0.05325499028470598,
+          "validation": 0.029957211611611443
+        },
+        {
+          "step": 9256,
+          "train": 0.04914906030085073,
+          "validation": 0.028981983289018253
+        },
+        {
+          "step": 13884,
+          "train": 0.04824013426901923,
+          "validation": 0.026749201425045947
+        },
+        {
+          "step": 18512,
+          "train": 0.047997337912809586,
+          "validation": 0.029067479142055635
+        },
+        {
+          "step": 23140,
+          "train": 0.04766499483681157,
+          "validation": 0.027170455483176915
+        },
+        {
+          "step": 27768,
+          "train": 0.047390822003591,
+          "validation": 0.02708994781480348
+        },
+        {
+          "step": 32396,
+          "train": 0.04709996486939027,
+          "validation": 0.025332041588217665
+        },
+        {
+          "step": 37024,
+          "train": 0.046886635422334275,
+          "validation": 0.02537693971560692
+        },
+        {
+          "step": 41652,
+          "train": 0.04656158588909172,
+          "validation": 0.02875634764261534
+        },
+        {
+          "step": 46280,
+          "train": 0.046566707705590835,
+          "validation": 0.02550673348963393
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7",
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/10694244ea5061ecf5b6862a004895aa7d4b140d7e4687d63d55abe719551503.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:70; best epoch 7, step 32396. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d",
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/661063e102941fcedb534c3e974e740be814fcb9137c93781f7a763a96d58b71.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:71; best epoch 7, step 32396. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541",
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/c4b28f6c2c65f95e8e3f70b2652af3dd2b9e3394de7c4ba81ebd2534e568b726.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:72; best epoch 7, step 32396. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-ba0822377ec7613031f4a588",
+          "input": "assets/704d022de5e7b74e1e8b12a64d06e310e14f55ebdfac2ff3c17063d419fc0346.jpg",
+          "prediction": "assets/29f0e24c1043596fc64ff3d4f592f8fac753634c023d6ec85796742a65773290.jpg",
+          "target": "assets/adb23b12ace4ffa6b44cf7e1f0b9675fb7a96f2fa74ae5b5ee86226be5d9a25e.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:73; best epoch 7, step 32396. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-1c4ac4fbd85e72946e0d3337",
+          "input": "assets/a17f508a1c2397ccae8b0e4e675e9ed4a78cf76de9f5f9bc0fdc4a3a262c589f.jpg",
+          "prediction": "assets/c06bc0b127b0e09b1b30841dab55da2da8e2f2ab6206680fe673b2bde1fba791.jpg",
+          "target": "assets/55e263595f75b0bd61f005006b89915ed0f99a624b3e3b83c9334d46b95d1c15.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:74; best epoch 7, step 32396. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        },
+        {
+          "id": "runpod-page-b71809b4aa3d3e4a698d7d09",
+          "input": "assets/92acdbc2c43ab0674c621702c93c9b5daf09c342f46dfc6723d56dff4128abe4.jpg",
+          "prediction": "assets/59f54ca6d1e5556b7648e5ea96ca4063a31839c205cfca7325acc4c01ee8f946.jpg",
+          "target": "assets/f4a44d20a3c3095252ad1ff69d318f4a74cac2884fb16674e307ac47fc5ca57b.jpg",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:0fb11802be4c4c8226247b79b066d380535518100ffcb41c8fcd8bd72e19085c",
+          "notes": "Original source data/train-00036-of-00043.parquet:1:75; best epoch 7, step 32396. Original trainer-selected validation example, not randomly sampled. Display: exact horizontal third, max 512px, JPEG quality 85; original prediction clipping retained."
+        }
+      ],
+      "notes": "Completed archived RunPod training session; no local training or new inference. Best-checkpoint previews and metrics; history contains epoch-averaged train l1 and validation MAE at actual optimizer steps, omitting batch-level points. Duration is original training elapsed time; createdAt is checkpoint mtime. Validation example selection is original trainer order, not random. Display images resized/compressed; metrics retain recorded precision. Not a live MLflow run."
+    }
+  ],
+  "currentVersionId": "runpod-tinycnn-53ba78976733d20f40d9"
+}

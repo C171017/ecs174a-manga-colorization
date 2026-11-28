@@ -36,5 +36,39 @@ jobs:
       - name: Import and verify persisted snapshots
         working-directory: source
         env:
-          MANGA_LAB_TOKEN: ${{ secrets.MANGA_LAB_TOKEN }}
+          MANGA_LAB_TOKEN: ${{ secrets.MANGA_LAB_WORKER_TOKEN }}
         run: python -m manga_tracking import --directory ../published/experiments/exports
+      - name: Restore and verify saved visual reviews
+        working-directory: source
+        env:
+          MANGA_LAB_TOKEN: ${{ secrets.MANGA_LAB_WORKER_TOKEN }}
+        run: |
+          python - <<'PY_REVIEW'
+          import json
+          from pathlib import Path
+          from uuid import uuid4
+          from manga_tracking.delivery import DashboardClient
+
+          path = Path('../published/experiments/exports/localhost-parity/visual-reviews.json')
+          reviews = json.loads(path.read_text())
+          dashboard = DashboardClient()
+          saved = {run['id']: run for run in dashboard.request('/api/experiments')['runs']}
+          for review in reviews:
+              snapshot = review['snapshot']
+              expected = review['summary']
+              if saved[snapshot].get('_quality') == expected:
+                  continue
+              if saved[snapshot].get('_quality') is not None:
+                  raise RuntimeError(f'Visual review already exists with different results for {snapshot}')
+              claim = {key: review[key] for key in ('snapshot', 'version')}
+              claim['lease'] = str(uuid4())
+              endpoint = '/api/visual-quality'
+              if not dashboard.request(endpoint, json.dumps(claim).encode())['claimed']:
+                  raise RuntimeError(f'Could not claim visual review for {snapshot}')
+              payload = {**claim, 'ratings': review['ratings']}
+              if not dashboard.request(endpoint, json.dumps(payload).encode())['saved']:
+                  raise RuntimeError(f'Could not restore visual review for {snapshot}')
+          saved = {run['id']: run.get('_quality') for run in dashboard.request('/api/experiments')['runs']}
+          assert all(saved[review['snapshot']] == review['summary'] for review in reviews)
+          print(f'Verified {len(reviews)} saved visual reviews.')
+          PY_REVIEW

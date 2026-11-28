@@ -1,0 +1,284 @@
+[
+  {
+    "snapshot": "runpod-session-13d068a9e088e6682bf105f7",
+    "version": "manga-color-v1-gpt-6.2-sol",
+    "ratings": [
+      {
+        "sampleId": "runpod-page-6bd9df3d600106c62ec98ee7",
+        "color": 6,
+        "coverage": 6,
+        "boundaries": 15,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-6c72cfec460ec6c604a9868d",
+        "color": 8,
+        "coverage": 8,
+        "boundaries": 16,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-5e7e9125a63dd1b9a1561541",
+        "color": 6,
+        "coverage": 7,
+        "boundaries": 15,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-ba0822377ec7613031f4a588",
+        "color": 10,
+        "coverage": 9,
+        "boundaries": 17,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-1c4ac4fbd85e72946e0d3337",
+        "color": 8,
+        "coverage": 8,
+        "boundaries": 16,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-b71809b4aa3d3e4a698d7d09",
+        "color": 8,
+        "coverage": 8,
+        "boundaries": 16,
+        "ink": 25
+      }
+    ],
+    "summary": {
+      "score": 56,
+      "pages": 6,
+      "benchmark": true,
+      "version": "manga-color-v1-gpt-6.2-sol"
+    }
+  },
+  {
+    "snapshot": "runpod-session-35aaef1bfca3ebee9ace0d83",
+    "version": "manga-color-v1-gpt-6.2-sol",
+    "ratings": [
+      {
+        "sampleId": "runpod-page-6bd9df3d600106c62ec98ee7",
+        "color": 6,
+        "coverage": 6,
+        "boundaries": 21,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-6c72cfec460ec6c604a9868d",
+        "color": 7,
+        "coverage": 7,
+        "boundaries": 21,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-5e7e9125a63dd1b9a1561541",
+        "color": 6,
+        "coverage": 7,
+        "boundaries": 21,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-ba0822377ec7613031f4a588",
+        "color": 10,
+        "coverage": 10,
+        "boundaries": 22,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-1c4ac4fbd85e72946e0d3337",
+        "color": 9,
+        "coverage": 8,
+        "boundaries": 21,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-b71809b4aa3d3e4a698d7d09",
+        "color": 9,
+        "coverage": 8,
+        "boundaries": 21,
+        "ink": 24
+      }
+    ],
+    "summary": {
+      "score": 61,
+      "pages": 6,
+      "benchmark": true,
+      "version": "manga-color-v1-gpt-6.2-sol"
+    }
+  },
+  {
+    "snapshot": "runpod-session-3b95af760635263d2c43aaf2",
+    "version": "manga-color-v1-gpt-6.2-sol",
+    "ratings": [
+      {
+        "sampleId": "runpod-page-6bd9df3d600106c62ec98ee7",
+        "color": 7,
+        "coverage": 8,
+        "boundaries": 21,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-6c72cfec460ec6c604a9868d",
+        "color": 11,
+        "coverage": 12,
+        "boundaries": 21,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-5e7e9125a63dd1b9a1561541",
+        "color": 9,
+        "coverage": 11,
+        "boundaries": 20,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-ba0822377ec7613031f4a588",
+        "color": 11,
+        "coverage": 13,
+        "boundaries": 21,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-1c4ac4fbd85e72946e0d3337",
+        "color": 8,
+        "coverage": 10,
+        "boundaries": 20,
+        "ink": 25
+      },
+      {
+        "sampleId": "runpod-page-b71809b4aa3d3e4a698d7d09",
+        "color": 8,
+        "coverage": 10,
+        "boundaries": 21,
+        "ink": 25
+      }
+    ],
+    "summary": {
+      "score": 65,
+      "pages": 6,
+      "benchmark": true,
+      "version": "manga-color-v1-gpt-6.2-sol"
+    }
+  },
+  {
+    "snapshot": "runpod-session-3f35ff65e789879e4c148f3d",
+    "version": "manga-color-v1-gpt-6.2-sol",
+    "ratings": [
+      {
+        "sampleId": "runpod-page-6bd9df3d600106c62ec98ee7",
+        "color": 11,
+        "coverage": 12,
+        "boundaries": 22,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-6c72cfec460ec6c604a9868d",
+        "color": 10,
+        "coverage": 12,
+        "boundaries": 22,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-5e7e9125a63dd1b9a1561541",
+        "color": 9,
+        "coverage": 11,
+        "boundaries": 22,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-ba0822377ec7613031f4a588",
+        "color": 15,
+        "coverage": 18,
+        "boundaries": 23,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-1c4ac4fbd85e72946e0d3337",
+        "color": 10,
+        "coverage": 12,
+        "boundaries": 22,
+        "ink": 24
+      },
+      {
+        "sampleId": "runpod-page-b71809b4aa3d3e4a698d7d09",
+        "color": 10,
+        "coverage": 12,
+        "boundaries": 22,
+        "ink": 24
+      }
+    ],
+    "summary": {
+      "score": 70,
+      "pages": 6,
+      "benchmark": true,
+      "version": "manga-color-v1-gpt-6.2-sol"
+    }
+  },
+  {
+    "snapshot": "unet-v3-20261111-completed-83295",
+    "version": "manga-color-v1-gpt-6.2-sol",
+    "ratings": [
+      {
+        "sampleId": "validation-01",
+        "color": 11,
+        "coverage": 16,
+        "boundaries": 22,
+        "ink": 24
+      },
+      {
+        "sampleId": "validation-03",
+        "color": 12,
+        "coverage": 14,
+        "boundaries": 21,
+        "ink": 24
+      },
+      {
+        "sampleId": "validation-05",
+        "color": 9,
+        "coverage": 17,
+        "boundaries": 21,
+        "ink": 24
+      }
+    ],
+    "summary": {
+      "score": 72,
+      "pages": 3,
+      "benchmark": true,
+      "version": "manga-color-v1-gpt-6.2-sol"
+    }
+  },
+  {
+    "snapshot": "unet-v4-20261111-completed-92550",
+    "version": "manga-color-v1-gpt-6.2-sol",
+    "ratings": [
+      {
+        "sampleId": "validation-01",
+        "color": 6,
+        "coverage": 7,
+        "boundaries": 15,
+        "ink": 24
+      },
+      {
+        "sampleId": "validation-03",
+        "color": 9,
+        "coverage": 10,
+        "boundaries": 17,
+        "ink": 24
+      },
+      {
+        "sampleId": "validation-05",
+        "color": 8,
+        "coverage": 10,
+        "boundaries": 17,
+        "ink": 24
+      }
+    ],
+    "summary": {
+      "score": 57,
+      "pages": 3,
+      "benchmark": true,
+      "version": "manga-color-v1-gpt-6.2-sol"
+    }
+  }
+]
