@@ -3,8 +3,7 @@
 import {createElement, memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent} from 'react';
 import {CheckCircle2} from 'lucide-react';
 import type {Architecture, Run, Saved} from '@/lib/contract';
-import {latestSavedRun, representativeColorization, validationMaeChange} from '@/lib/run-history';
-import {qualityRank, reviewPages, reviewSelection, type VisualQuality} from '@/lib/visual-quality';
+import {bestEpochLosses, latestSavedRun, representativeColorization, validationMaeChange, type BestEpochLoss} from '@/lib/run-history';
 import {architectureLayout} from '@/lib/architecture-layout';
 import {branchReason, opportunityScore, opportunityWeights, trainedBaselineId, versionTreeLayout} from '@/lib/version-tree-layout';
 import {Popover, PopoverContent, PopoverTrigger} from './ui/popover';
@@ -99,13 +98,13 @@ function ColorizationPanel({src}: {src: string}) {
 }
 
 function VersionCard({
-  architecture, selected, current, relationship, run, preview, expanded, onSelect, onTogglePreview,
+  architecture, selected, current, relationship, loss, preview, expanded, onSelect, onTogglePreview,
 }: {
   architecture: Saved<Architecture>;
   selected: boolean;
   current: boolean;
   relationship?: string;
-  run?: Saved<Run> & {_quality?: VisualQuality};
+  loss?: BestEpochLoss;
   preview?: string;
   expanded: boolean;
   onSelect: (id: string) => void;
@@ -117,17 +116,19 @@ function VersionCard({
   const showArchitecture = `Return to architecture for ${name}`;
   const togglePreview = `${expanded ? 'Put away' : 'Enlarge'} colorization for ${name}`;
 
-  const quality = run?._quality;
-  const rank = quality && qualityRank(quality.score);
-  const final = quality?.benchmark && quality.pages === reviewPages.length;
-  const status = quality
-    ? `Visual quality ${quality.score}/100 · ${rank!.name} · ${quality.pages}${quality.benchmark ? '/'+reviewPages.length+' benchmark pages' : ' alternate validation pages'}${final ? '' : ' · provisional'}`
-    : run && (reviewSelection(run).samples.length ? 'Visual review pending' : 'Awaiting validation images');
+  const status = loss && [
+    loss.epoch ? `Best epoch ${loss.epoch}` : 'Selected checkpoint',
+    `${loss.label} ${loss.value.toPrecision(7)}`,
+    !loss.color && 'Gray border · no shared loss scale',
+  ].filter(Boolean).join(' · ');
+  const lossBadge = loss && <span className="version-card-loss" aria-hidden="true">
+    {loss.shortLabel} {loss.value.toPrecision(4)}
+  </span>;
 
   return (
     <div className="version-card-stack" ref={stack} data-selected={selected}
-      data-quality={run ? quality ? final ? 'final' : 'partial' : 'pending' : undefined}
-      style={rank ? {'--quality-edge': rank.color} as CSSProperties : undefined}>
+      data-loss={loss ? loss.color ? 'comparable' : 'unscaled' : undefined}
+      style={loss?.color ? {'--checkpoint-loss-edge': loss.color} as CSSProperties : undefined}>
       <button type="button" className="version-picker-card version-architecture-card"
         data-position={expanded ? 'rear' : 'front'}
         aria-label={expanded ? showArchitecture : name}
@@ -136,6 +137,7 @@ function VersionCard({
         title={expanded ? showArchitecture : [`${architecture.name} · ${id} · SHA-256 ${architecture._hash.slice(0, 12)}`,
           relationship, status].filter(Boolean).join('\n')}
         onClick={() => expanded ? onTogglePreview(id, stack.current) : onSelect(id)}>
+        {!expanded && lossBadge}
         <ArchitectureThumbnail architecture={architecture} />
         <span className="version-card-name" aria-hidden="true">{name}</span>
         {current && <CheckCircle2 size={12} className="version-card-current" aria-hidden="true" />}
@@ -150,6 +152,7 @@ function VersionCard({
         <span className="version-card-artwork" aria-hidden="true">
           <ColorizationPanel src={preview} />
         </span>
+        {expanded && lossBadge}
       </button>}
     </div>
   );
@@ -190,9 +193,14 @@ export default function VersionPicker({architectures, runs, selected, current, o
   const pan = useRef<{pointer: number; x: number; y: number; left: number; top: number} | null>(null);
   const anchor = useRef<{id: string; stack: HTMLDivElement; before: DOMRect; x: number; y: number} | null>(null);
   const completedRuns = useMemo(() => runs.filter(run => run.status === 'completed'), [runs]);
-  const previews = useMemo(() => new Map(architectures.map(({id}) => [
-    id, representativeColorization(latestSavedRun(completedRuns, id)),
-  ])), [architectures, completedRuns]);
+  const runsByArchitecture = useMemo(() => new Map(architectures.flatMap(({id}) => {
+    const run = latestSavedRun(completedRuns, id);
+    return run ? [[id, run] as const] : [];
+  })), [architectures, completedRuns]);
+  const losses = useMemo(() => bestEpochLosses([...runsByArchitecture.values()]), [runsByArchitecture]);
+  const previews = useMemo(() => new Map([...runsByArchitecture].map(([id, run]) => [
+    id, representativeColorization(run),
+  ])), [runsByArchitecture]);
   const visibleExpansions = useMemo(
     () => new Set(expandedIds.filter(id => previews.get(id))), [expandedIds, previews],
   );
@@ -274,7 +282,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
 
   const branches = links.map(({parent, child, grouped}) => {
     const lossChange = parent.architecture && child.architecture
-      ? validationMaeChange(latestSavedRun(completedRuns, parent.key), latestSavedRun(completedRuns, child.key))
+      ? validationMaeChange(runsByArchitecture.get(parent.key), runsByArchitecture.get(child.key))
       : undefined;
     const endY = child.y + child.height;
     const middleY = (parent.y + endY) / 2;
@@ -373,6 +381,11 @@ export default function VersionPicker({architectures, runs, selected, current, o
   }, [nodes, visibleExpansions, zoom]);
 
   return (
+    <>
+    {losses.size > 0 && <div className="version-loss-legend">
+      <strong>Best-epoch validation loss</strong>
+      {[...losses.values()].some(loss => loss.color) && <span>Lower MAE <i aria-hidden="true" /> Higher MAE</span>}
+    </div>}
     <div className="version-tree-viewport" ref={viewport} role="region" aria-label="Version tree canvas" aria-describedby={zoomHelp}
       tabIndex={0} data-panning={panning} onPointerDown={startPan} onPointerMove={movePan}
       onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan} onKeyDown={onZoomKey}>
@@ -405,12 +418,13 @@ export default function VersionPicker({architectures, runs, selected, current, o
             ].join(' · ');
             const proposalDescription = proposal && [parentLabel, proposal.detail, proposal.rationale,
               breakdown && `Estimated priority. ${breakdown}`].filter(Boolean).join('\n');
+            const run = saved && runsByArchitecture.get(saved.id);
             return (
               <li key={key} className="version-tree-node" style={{left: x - width / 2, top: y, width, height}}
                 aria-description={proposalDescription}>
                 {saved ? (
                   <VersionCard architecture={saved} selected={saved.id === selected} current={saved.id === current}
-                    run={latestSavedRun(completedRuns, saved.id)} relationship={relationship} preview={previews.get(saved.id)}
+                    loss={run && losses.get(run.id)} relationship={relationship} preview={previews.get(saved.id)}
                     expanded={visibleExpansions.has(saved.id)} onSelect={onSelect} onTogglePreview={togglePreview} />
                 ) : rating ? (
                   <div className="version-proposal-card" title={proposalDescription}>
@@ -448,5 +462,6 @@ export default function VersionPicker({architectures, runs, selected, current, o
       </div>
       </div>
     </div>
+    </>
   );
 }

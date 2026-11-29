@@ -22,22 +22,3 @@ export function qualitySummary(ratings: PageRating[], benchmark: boolean): Visua
   const total = ratings.reduce((sum, row) => sum + components.reduce((n, key) => n + row[key], 0), 0);
   return {score: Math.round(total / ratings.length), pages: ratings.length, benchmark, version: reviewVersion};
 }
-
-const ranks = [
-  {min: 0, max: 39, name: 'Green', from: '30965B', to: '69DD82'},
-  {min: 40, max: 59, name: 'Blue', from: '337BDD', to: '69BAFF'},
-  {min: 60, max: 74, name: 'Purple', from: '904ADB', to: 'C68BFF'},
-  {min: 75, max: 89, name: 'Red', from: 'DA3F49', to: 'FF7270'},
-  {min: 90, max: 100, name: 'Gold', from: 'EDAF23', to: 'FFDF52'},
-];
-
-export function qualityRank(score: number) {
-  const rank = ranks.find(r => score <= r.max)!;
-  const t = (score - rank.min) / (rank.max - rank.min);
-  const color = '#' + [0, 2, 4].map(i => {
-    const start = parseInt(rank.from.slice(i, i + 2), 16);
-    const end = parseInt(rank.to.slice(i, i + 2), 16);
-    return Math.round(start + (end - start) * t).toString(16).padStart(2, '0');
-  }).join('');
-  return {color, name: rank.name};
-}

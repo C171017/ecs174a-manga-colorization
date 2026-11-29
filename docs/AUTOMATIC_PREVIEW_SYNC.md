@@ -41,7 +41,9 @@ For a hosted dashboard, deploy the API and run the following process on an alway
 node --experimental-strip-types dashboard/scripts/review-models.mjs https://ecs174.c171017.com
 ```
 
-The reviewer matches validation samples to the snapshot’s dataset and checkpoint. It uses six fixed source pages (rows 70–75 of group 1 in shard 36). Fewer benchmark pages produce a provisional score. If the benchmark is unavailable, up to six alternate validation pages receive a provisional score marked “alt.” A snapshot without eligible images stays unscored. A later immutable snapshot with more images is evaluated independently. Each review stores the per-page component grades under its rubric/model version. Rank uses the rounded mean of the page totals. The tree displays green (0–39), blue (40–59), purple (60–74), red (75–89), or gold (90–100), with a dashed border for partial results. The dashboard claims work atomically and expires interrupted claims to allow retries.
+The reviewer matches validation samples to the snapshot’s dataset and checkpoint. It uses six fixed source pages (rows 70–75 of group 1 in shard 36). Fewer benchmark pages produce a provisional score. If the benchmark is unavailable, up to six alternate validation pages receive a provisional score marked “alt.” A snapshot without eligible images stays unscored. A later immutable snapshot with more images is evaluated independently. Each review stores the per-page component grades under its rubric/model version and summarizes them with the rounded mean of the page totals. The dashboard claims work atomically and expires interrupted claims to allow retries.
+
+The version tree displays the validation loss for the selected best checkpoint. Its borders scale from green to coral across runs with comparable unclipped RGB MAE on the same validation split. Metrics on a different scale, such as cross-entropy, retain a gray border and show their recorded value.
 
 ## Check or run manually
 
