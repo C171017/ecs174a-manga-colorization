@@ -2,7 +2,6 @@
 
 import {useState} from 'react';
 import type {CSSProperties} from 'react';
-import Link from 'next/link';
 import {ArrowLeft, ArrowUpRight, ChevronRight, Download, Search, X} from 'lucide-react';
 import catalog from '@/lib/project-settings.json';
 import SettingVisual from './SettingVisual';
@@ -51,7 +50,7 @@ export default function SettingsCatalog() {
   function reset(){setQuery('');setStatus('all');}
   return <main className="visual-settings">
     <div className="settings-wrap">
-      <nav className="settings-nav" aria-label="Breadcrumb"><Link href="/" aria-label="Back to Manga Lab"><ArrowLeft size={15}/>Manga Lab</Link>{showSettings&&<><ChevronRight size={12}/><button onClick={()=>choose(null)}>Settings</button></>}</nav>
+      <nav className="settings-nav" aria-label="Breadcrumb"><a href="/" aria-label="Back to Manga Lab"><ArrowLeft size={15}/>Manga Lab</a>{showSettings&&<><ChevronRight size={12}/><button onClick={()=>choose(null)}>Settings</button></>}</nav>
       <div className="settings-title-row"><div><h1>{selected?selected.title:searching?'Find a setting':active==='all'?'All settings':'Settings'}</h1><p>{selected?selected.description:showSettings?'Reference values for your experiment.':'Choose a part of your experiment.'}</p></div><span className="settings-total">{selected?count(selected):100} settings</span></div>
       {selected&&<div className="section-banner" style={theme(selected)}><img src={`/settings/illustrations/${selected.image}`} alt={selected.alt}/><div><span className="section-dot"/><p>{selected.short}</p><small>{selected.id==='future'?'Future features · not connected to training':'Reference values · not connected to training'}</small></div></div>}
       <div className="settings-tools"><label className="settings-search"><Search size={17}/><input aria-label="Search settings" placeholder={selected?`Search ${selected.title.toLowerCase()}…`:'Search all 100 settings…'} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={15}/></button>}</label>{showSettings?<><select aria-label="Filter by status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{Object.entries(fullStatus).map(([id,text])=><option key={id} value={id}>{text}</option>)}</select><button className="settings-overview-button" onClick={()=>choose(null)}>All sections</button></>:<button className="settings-all-button" onClick={()=>choose('all')}>View all<ChevronRight size={15}/></button>}</div>

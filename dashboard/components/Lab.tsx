@@ -1,6 +1,5 @@
 'use client';
 import {useEffect,useState,useRef, type ReactNode} from 'react';
-import Link from 'next/link';
 import {Layers3,ChevronDown,Upload,Download,X,Check,SlidersHorizontal,Image as ImageIcon,Activity,Copy,History,Settings as SettingsIcon} from 'lucide-react';
 import ModelExplorer from './ModelExplorer';
 import VersionPicker from './VersionPicker';
@@ -92,7 +91,7 @@ export default function Lab(){
       {views.map(({id,label,Icon})=><button key={id} id={`lab-dock-${id}`} aria-expanded={panel===id} aria-controls="lab-run-content" onClick={()=>toggle(id)}>
        <Icon size={16}/>{label}
       </button>)}
-      <Link href="/settings" className="button"><SettingsIcon size={16}/>Settings</Link>
+      <a href="/settings" className="button"><SettingsIcon size={16}/>Settings</a>
     </nav>
     <section className="lab-card experiment-panel workspace-experiment workspace-glass" id="lab-run-content" aria-label={views.find(v=>v.id===panel)?.label??'Experiment data'} hidden={!panel||panel==='history'}>
      <div className="workspace-experiment-content">
