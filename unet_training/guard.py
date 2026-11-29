@@ -26,6 +26,8 @@ def provider(stop=False):
 def main():
     p=argparse.ArgumentParser();p.add_argument("--config",required=True)
     p.add_argument("--deadline",required=True,type=float)
+    p.add_argument("--patchgan-comparison",action="store_true")
+    p.add_argument("--delivery-grace-seconds",type=int,default=0,choices=range(0,301))
     args=p.parse_args()
     config_path=Path(args.config).resolve();c=json.loads(config_path.read_text())
     root=config_path.parent; env=root/".venv"; source=Path(__file__).resolve().parent.parent
@@ -49,13 +51,27 @@ def main():
     def interrupted(signum,frame):raise InterruptedError("Supervisor interrupted")
     signal.signal(signal.SIGTERM,interrupted)
     try:
+        if args.patchgan_comparison:
+            from .compare_patchgan import validate_launch
+            validate_launch(c, root/"run", args.deadline-120)
         if env.exists():raise RuntimeError("Environment already exists; refusing duplicate start")
         if launch([sys.executable,"-m","venv","--system-site-packages",str(env)],args.deadline-180):raise RuntimeError("venv failed")
         if launch([str(env/"bin/python"),"-m","pip","install","-r",str(source/"unet_training/requirements.txt")],args.deadline-180):
             raise RuntimeError("Dependency setup failed")
-        rc=launch([str(env/"bin/python"),"-m","unet_training.train","--config",str(config_path),
+        module="unet_training.compare_patchgan" if args.patchgan_comparison else "unet_training.train"
+        rc=launch([str(env/"bin/python"),"-m",module,"--config",str(config_path),
                    "--out",str(root/"run"),"--deadline",str(args.deadline-120)],args.deadline-60)
         log("process_exited",returncode=rc)
+        receipt = root/"run.verified.json"
+        if rc == 0 and args.patchgan_comparison and args.delivery_grace_seconds and receipt.is_file():
+            checksum = json.loads(receipt.read_text())["sha256"]
+            acknowledgment = root/"archive-delivered.sha256"
+            until = min(time.time() + args.delivery_grace_seconds, args.deadline - 65)
+            while time.time() < until:
+                if acknowledgment.is_file() and acknowledgment.read_text().strip() == checksum:
+                    log("archive_delivery_verified")
+                    break
+                time.sleep(min(5, max(0, until - time.time())))
     except BaseException as exc:
         log("supervisor_failure",error_type=type(exc).__name__)
         if process is not None:

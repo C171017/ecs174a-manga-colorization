@@ -52,8 +52,7 @@
  border-color: var(--lab-line);
  color: var(--ink);
 }
-.lab-workspace button:hover, .lab-workspace a.button:hover,
-.lab-workspace .lab-menu > summary:hover, .lab-workspace .lab-menu[open] > summary { background: #0000000c; }
+.lab-workspace button:hover, .lab-workspace a.button:hover { background: #0000000c; }
 .lab-workspace .primary { background: #202020; color: #fff; }
 .lab-workspace .primary:hover { background: #383838; }
 .lab-workspace :is(button, select, textarea, summary, a, svg[tabindex]):focus-visible { outline: 2px solid #666; outline-offset: 2px; }
@@ -63,33 +62,18 @@
 .workspace-history-controls {
  position: absolute; z-index: 6; bottom: var(--workspace-bottom); left: 50%; transform: translateX(-50%);
 }
-.lab-workspace :is(.workspace-history-toggle, .history-menu > summary) {
+.lab-workspace .workspace-history-toggle {
+ width: var(--history-button-size); height: var(--history-button-size); padding: 0;
  display: grid; place-items: center;
  border: 1px solid #ffffff38; border-radius: 50%;
  background: #181a20; color: #e7ebf5;
 }
-.lab-workspace .workspace-history-toggle {
- width: var(--history-button-size); height: var(--history-button-size); padding: 0;
-}
-.lab-workspace :is(.workspace-history-toggle:hover, .workspace-history-toggle[aria-expanded="true"],
- .history-menu > summary:hover, .history-menu[open] > summary) {
+.lab-workspace :is(.workspace-history-toggle:hover, .workspace-history-toggle[aria-expanded="true"]) {
  background: #273951; color: #fff; border-color: #a0c6f4;
 }
-.lab-workspace :is(.workspace-history-toggle, .workspace-history button, .history-menu > summary):focus-visible {
+.lab-workspace :is(.workspace-history-toggle, .workspace-history button):focus-visible {
  outline-color: #d4e7ff;
 }
-.workspace-history-controls .history-menu {
- position: absolute; bottom: 4px; left: calc(100% + 8px);
-}
-.lab-workspace .history-menu > summary { width: 36px; min-height: 36px; }
-.lab-workspace .history-menu > div {
- top: auto; bottom: calc(100% + 8px); right: 0; width: 196px;
- background: #181a20; border-color: #ffffff38; color: #e7ebf5; box-shadow: 0 8px 24px #0009;
-}
-.lab-workspace .history-menu > div :is(a, button) { color: inherit; background: transparent; }
-.lab-workspace .history-menu > div :is(a:hover, button:hover:not(:disabled)) { background: #ffffff18; }
-.lab-workspace .history-menu > div :is(a, button):focus-visible { outline-color: #d4e7ff; outline-offset: -2px; }
-
 .workspace-history {
  position: absolute; z-index: 5; color: #eef2fa;
  inset: var(--workspace-panel-top) var(--workspace-edge) var(--workspace-panel-bottom);
@@ -101,7 +85,8 @@
 .version-tree-viewport[data-panning="true"] { cursor: grabbing; user-select: none; }
 .version-tree-viewport:focus-visible { outline: 1px solid #d4e7ff; outline-offset: -1px; }
 .version-tree-plane { width: max-content; padding: 50dvh 50vw; }
-.version-tree { position: relative; }
+.version-tree-frame { overflow: clip; }
+.version-tree { position: relative; transform-origin: top left; }
 .version-tree-connectors {
  position: absolute; inset: 0; pointer-events: none;
  fill: none; stroke: #adc6e9; stroke-width: 1.5;
@@ -215,21 +200,19 @@
 }
 .version-card-current { position: absolute; top: 5px; right: 5px; color: #c5e2ff; }
 
-.lab-workspace .preview-heading select,
-.lab-workspace .modal select {
+.lab-workspace .preview-heading select {
  background: #fff; border: 1px solid var(--lab-line); color: var(--ink); border-radius: 6px;
 }
-.lab-workspace .status-dot { background: #666; }
 
 .workspace-dock {
  position: absolute; z-index: 6; top: var(--workspace-top); left: 50%; transform: translateX(-50%);
  display: flex; gap: 2px; padding: 4px; height: var(--workspace-dock-height); max-width: calc(100% - 2 * var(--workspace-edge));
 }
-.lab-workspace .workspace-dock button {
+.lab-workspace .workspace-dock :is(button, a.button) {
  background: transparent; border-color: transparent; border-radius: 8px; min-height: 34px;
  padding: 6px 10px; font-size: 12px; white-space: nowrap;
 }
-.lab-workspace .workspace-dock button:hover { background: #0000000d; }
+.lab-workspace .workspace-dock :is(button, a.button):hover { background: #0000000d; }
 .lab-workspace .workspace-dock button[aria-expanded="true"] { background: #202020; color: #fff; }
 .workspace-experiment {
  position: absolute; z-index: 4; top: var(--workspace-panel-top); left: 50%; transform: translateX(-50%);
@@ -247,15 +230,14 @@
 
 .lab-workspace .lab-run-summary, .lab-workspace .loss-values div,
 .lab-workspace .metric,
-.lab-workspace .preview-gallery, .lab-workspace .comparison article,
-.lab-workspace .connection-state, .lab-workspace .modal code { background: var(--lab-soft); }
+.lab-workspace .preview-gallery, .lab-workspace .modal code { background: var(--lab-soft); }
 .lab-workspace .loss-tip { background: #fff; }
 .lab-workspace .loss-plot text { fill: #505050; }
 .lab-workspace :is(.loss-legend, .loss-values) i { border-color: #222; }
 .lab-workspace :is(.loss-legend, .loss-values) i.validation { border-color: #666; }
 .lab-workspace :is(.field, .preview-gallery, .preview-image, .preview-notes) { border-color: var(--lab-line); }
 .lab-workspace :is(.preview-notes, .preview-heading p, .preview-triptych figcaption,
- .preview-controls small, .preview-wipe small, .compare-layers b, .modal details, .modal-bottom span) { color: var(--lab-muted); }
+ .preview-controls small, .preview-wipe small, .modal details, .modal-bottom span) { color: var(--lab-muted); }
 .lab-workspace .preview-triptych figure:nth-child(2) :is(figcaption, .preview-image) { color: #222; border-color: #00000040; }
 .lab-workspace .preview-thumbnails button[aria-pressed="true"] { border-color: #666; box-shadow: 0 0 0 1px #666; background: #0000000d; }
 .lab-workspace :is(.preview-wipe, .preview-image, .preview-thumbnails img) { background: #e8e8e8; }
@@ -269,5 +251,9 @@
 .lab-workspace .lab-shell > .error { position: absolute; z-index: 8; top: var(--workspace-panel-top); left: var(--workspace-edge); }
 
 @media (max-width: 680px) {
- .lab-workspace .workspace-dock button { gap: 5px; padding-inline: 7px; font-size: 11px; }
+ .lab-workspace .workspace-dock :is(button, a.button) { gap: 5px; padding-inline: 7px; font-size: 11px; }
+}
+
+@media (max-width: 380px) {
+ .lab-workspace .workspace-dock svg { display: none; }
 }

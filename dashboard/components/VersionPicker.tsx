@@ -1,6 +1,6 @@
 'use client';
 
-import {createElement, memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent} from 'react';
+import {createElement, memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent} from 'react';
 import {CheckCircle2} from 'lucide-react';
 import type {Architecture, Run, Saved} from '@/lib/contract';
 import {latestSavedRun, representativeColorization, validationMaeChange} from '@/lib/run-history';
@@ -8,6 +8,10 @@ import {qualityRank, reviewPages, reviewSelection, type VisualQuality} from '@/l
 import {architectureLayout} from '@/lib/architecture-layout';
 import {branchReason, opportunityScore, opportunityWeights, trainedBaselineId, versionTreeLayout} from '@/lib/version-tree-layout';
 import {Popover, PopoverContent, PopoverTrigger} from './ui/popover';
+
+const MIN_ZOOM = .7;
+const MAX_ZOOM = 1.6;
+const ZOOM_STEP = 1.25;
 
 function ColorBinNote({detail, rationale}: {detail: string; rationale: string}) {
   return (
@@ -155,12 +159,16 @@ function nodeTitle(node: {architecture?: Architecture; label: string}) {
   return node.architecture ? cardTitle(node.architecture) : node.label;
 }
 
-function describeLossChange({before, after, direction, percent}: NonNullable<ReturnType<typeof validationMaeChange>>) {
+function describeLossChange(change: NonNullable<ReturnType<typeof validationMaeChange>>) {
+  const {before, after, direction, percent, clippingDiffers} = change;
   const magnitude = percent === null ? null : Math.abs(percent);
+  const decimalPlaces = clippingDiffers ? 1 : 2;
+  const minimum = 10 ** -decimalPlaces;
   const amount = direction !== 'unchanged' && magnitude !== null
-    ? `${magnitude < .01 ? '<0.01' : magnitude.toFixed(2)}% `
+    ? `${magnitude < minimum ? '<' + minimum : magnitude.toFixed(decimalPlaces)}% `
     : '';
-  return `Validation RGB MAE ${amount}${direction} (${before.toPrecision(6)} → ${after.toPrecision(6)}).`;
+  const metric = clippingDiffers ? 'Reported validation RGB error (MAE)' : 'Validation RGB MAE';
+  return `${metric} ${amount}${direction} (${before.toPrecision(6)} → ${after.toPrecision(6)}).`;
 }
 
 export default function VersionPicker({architectures, runs, selected, current, onSelect}: {
@@ -173,8 +181,12 @@ export default function VersionPicker({architectures, runs, selected, current, o
   const [availableWidth, setAvailableWidth] = useState(0);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [panning, setPanning] = useState(false);
+  const [zoomView, setZoomView] = useState({scale: 1, left: 0, top: 0});
+  const zoom = zoomView.scale;
+  const zoomHelp = useId();
   const viewport = useRef<HTMLDivElement>(null);
-  const tree = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const pendingZoom = useRef<typeof zoomView | null>(null);
   const pan = useRef<{pointer: number; x: number; y: number; left: number; top: number} | null>(null);
   const anchor = useRef<{id: string; stack: HTMLDivElement; before: DOMRect; x: number; y: number} | null>(null);
   const completedRuns = useMemo(() => runs.filter(run => run.status === 'completed'), [runs]);
@@ -188,6 +200,42 @@ export default function VersionPicker({architectures, runs, selected, current, o
     () => versionTreeLayout(architectures, availableWidth, visibleExpansions),
     [architectures, availableWidth, visibleExpansions],
   );
+
+  const changeZoom = useCallback((factor: number | null, pointer?: {x: number; y: number}) => {
+    const scroll = viewport.current;
+    const canvas = frame.current;
+    if (!scroll || !canvas) return;
+
+    const pending = pendingZoom.current;
+    const previous = pending?.scale ?? zoom;
+    const scale = factor === null ? 1 : Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, previous * factor));
+    if (scale === previous) return;
+
+    const x = pointer?.x ?? scroll.clientWidth / 2;
+    const y = pointer?.y ?? scroll.clientHeight / 2;
+    const left = pending?.left ?? scroll.scrollLeft;
+    const top = pending?.top ?? scroll.scrollTop;
+    const ratio = scale / previous;
+    // Keep the same point in the tree under the pointer or the center of the viewport.
+    const next = {
+      scale,
+      left: canvas.offsetLeft + (left + x - canvas.offsetLeft) * ratio - x,
+      top: canvas.offsetTop + (top + y - canvas.offsetTop) * ratio - y,
+    };
+    pendingZoom.current = next;
+    setZoomView(next);
+  }, [zoom]);
+
+  function onZoomKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target !== event.currentTarget) return;
+    switch (event.key) {
+      case '+': case '=': changeZoom(ZOOM_STEP); break;
+      case '-': changeZoom(1 / ZOOM_STEP); break;
+      case '0': changeZoom(null); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
 
   function togglePreview(id: string, stack: HTMLDivElement | null) {
     const scroll = viewport.current;
@@ -246,26 +294,53 @@ export default function VersionPicker({architectures, runs, selected, current, o
 
   useLayoutEffect(() => {
     const scroll = viewport.current;
-    const canvas = tree.current;
+    const canvas = frame.current;
     if (!scroll || !canvas || !availableWidth) return;
     scroll.scrollLeft = canvas.offsetLeft + (canvas.offsetWidth - scroll.clientWidth) / 2;
     scroll.scrollTop = canvas.offsetTop + canvas.offsetHeight - scroll.clientHeight;
   }, [availableWidth]);
 
   useLayoutEffect(() => {
+    const scroll = viewport.current;
+    const next = pendingZoom.current;
+    if (!scroll || next !== zoomView) return;
+    scroll.scrollLeft = next.left;
+    scroll.scrollTop = next.top;
+    pendingZoom.current = null;
+  }, [zoomView]);
+
+  useLayoutEffect(() => {
+    const scroll = viewport.current;
+    if (!scroll) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      const bounds = scroll.getBoundingClientRect();
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? scroll.clientHeight : 1;
+      changeZoom(Math.exp(-event.deltaY * unit * .005), {
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top,
+      });
+    };
+    scroll.addEventListener('wheel', onWheel, {passive: false});
+    return () => scroll.removeEventListener('wheel', onWheel);
+  }, [changeZoom]);
+
+  useLayoutEffect(() => {
     const point = anchor.current;
     anchor.current = null;
     const scroll = viewport.current;
-    const canvas = tree.current;
+    const canvas = frame.current;
     const node = point && nodes.find(item => item.key === point.id);
     if (!point || !scroll || !canvas || !node) return;
 
-    const centerX = canvas.offsetLeft + node.x;
-    const centerY = canvas.offsetTop + node.y + node.height / 2;
+    const centerX = canvas.offsetLeft + node.x * zoom;
+    const centerY = canvas.offsetTop + (node.y + node.height / 2) * zoom;
     const margin = 18;
     // Hold the clicked card in place when possible and bring its full size into view.
-    const viewX = Math.max(0, (scroll.clientWidth - node.width) / 2 - margin);
-    const viewY = Math.max(0, (scroll.clientHeight - node.height) / 2 - margin);
+    const viewX = Math.max(0, (scroll.clientWidth - node.width * zoom) / 2 - margin);
+    const viewY = Math.max(0, (scroll.clientHeight - node.height * zoom) / 2 - margin);
     const x = Math.max(-viewX, Math.min(viewX, point.x - scroll.clientWidth / 2));
     const y = Math.max(-viewY, Math.min(viewY, point.y - scroll.clientHeight / 2));
     scroll.scrollLeft = centerX - scroll.clientWidth / 2 - x;
@@ -278,7 +353,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
     }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const after = stack.getBoundingClientRect();
-    const position = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
+    const position = `translate(${(before.left - after.left) / zoom}px, ${(before.top - after.top) / zoom}px)`;
     const scale = `scale(${before.width / after.width}, ${before.height / after.height})`;
     const duration = 260;
     // Layout is already final. Animate the stack from its previous visual bounds.
@@ -295,14 +370,16 @@ export default function VersionPicker({architectures, runs, selected, current, o
         {zIndex: 0, opacity: 1, offset: 1},
       ], {id: 'version-preview-resize', duration});
     }
-  }, [nodes, visibleExpansions]);
+  }, [nodes, visibleExpansions, zoom]);
 
   return (
-    <div className="version-tree-viewport" ref={viewport} role="region" aria-label="Version tree canvas"
+    <div className="version-tree-viewport" ref={viewport} role="region" aria-label="Version tree canvas" aria-describedby={zoomHelp}
       tabIndex={0} data-panning={panning} onPointerDown={startPan} onPointerMove={movePan}
-      onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan}>
+      onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan} onKeyDown={onZoomKey}>
+      <span id={zoomHelp} hidden>Control-scroll to zoom at the pointer. Press plus or minus to zoom, or zero to reset.</span>
       <div className="version-tree-plane">
-      <div className="version-tree" style={{width, height}} ref={tree}>
+      <div className="version-tree-frame" style={{width: width * zoom, height: height * zoom}} ref={frame}>
+      <div className="version-tree" style={{width, height, transform: `scale(${zoom})`}}>
         <svg className="version-tree-connectors" width={width} height={height} aria-hidden="true">
           {branches.map(({child, grouped, lossChange, path}) => {
             const direction = lossChange?.direction;
@@ -317,7 +394,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
           })}
         </svg>
         <ul className="version-tree-nodes" aria-label="Architecture history">
-          {nodes.filter(node => node.depth !== 0).map(({key, label, architecture: saved, proposal, parentArchitecture, change, x, y, width, height}) => {
+          {nodes.map(({key, label, architecture: saved, proposal, parentArchitecture, change, x, y, width, height}) => {
             const parentLabel = parentArchitecture && `${proposal ? 'Planned from' : 'Parent version'}: ${cardTitle(parentArchitecture)}`;
             const relationship = parentLabel && `${parentLabel}.${change ? ' ' + change : ''}`;
             const rating = proposal?.opportunity;
@@ -361,10 +438,13 @@ export default function VersionPicker({architectures, runs, selected, current, o
                   ? <ColorBinNote detail={child.proposal.detail} rationale={child.proposal.rationale} />
                   : <p>{branchReason(parent, child)}</p>}
                 {lossChange && <p>{describeLossChange(lossChange)}</p>}
+                {lossChange?.clippingDiffers && <p>This run clipped its RGB predictions before scoring.
+                  Clipping the baseline could only lower its error.</p>}
               </PopoverContent>
             </Popover>
           );
         })}
+      </div>
       </div>
       </div>
     </div>

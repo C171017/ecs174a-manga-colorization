@@ -23,9 +23,12 @@ export function representativeColorization(run?: Run) {
   )?.prediction;
 }
 
-function validationMae(run: Run) {
+const unclippedRgbMaeDefinition = 'Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.';
+const clippedRgbMaeDefinition = 'Pixel-weighted RGB absolute error after argmax chroma decoding and clipping to [0,1].';
+
+function validationMae(run: Run, name = 'validation mae') {
   return run.metrics.find(metric =>
-    metric.split === 'validation' && metric.name.trim().toLowerCase() === 'validation mae'
+    metric.split === 'validation' && metric.name.trim().toLowerCase() === name
     && metric.datasetVersion === run.datasetVersion && metric.checkpoint === run.checkpoint
     && metric.value >= 0
   );
@@ -37,11 +40,17 @@ export function validationMaeChange(parent?: Run, child?: Run) {
     || !parent.splitVersion || parent.splitVersion !== child.splitVersion) return;
 
   const before = validationMae(parent);
-  const after = validationMae(child);
-  if (!before || !after || before.definition !== after.definition) return;
+  const after = validationMae(child) ?? validationMae(child, 'validation rgb mae');
+  if (!before || !after) return;
+
+  // For targets in [0,1], clipping can only lower MAE. A higher clipped
+  // score therefore still establishes a regression against the baseline.
+  const clippingDiffers = before.definition === unclippedRgbMaeDefinition
+    && after.definition === clippedRgbMaeDefinition && after.value > before.value;
+  if (before.definition !== after.definition && !clippingDiffers) return;
 
   const difference = after.value - before.value;
   const direction = difference === 0 ? 'unchanged' : difference < 0 ? 'lower' : 'higher';
   const percent = before.value === 0 ? null : 100 * (difference / before.value);
-  return {before: before.value, after: after.value, direction, percent};
+  return {before: before.value, after: after.value, direction, percent, clippingDiffers};
 }

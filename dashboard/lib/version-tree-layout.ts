@@ -86,6 +86,11 @@ const proposalFamilies: {label: string; proposals: Proposal[]}[] = [
       detail: 'Evaluate and refine the trained MobileNetV3-Large U-Net.',
       opportunity: {fit: 3, feasibility: 4, evidence: 4},
       rationale: 'A trained run is archived. V3 had the lower validation MAE of the two MobileNet runs.'},
+    {key: 'proposal:conditional-gan', label: 'L1 vs. L1 + PatchGAN',
+      parentId: 'unet-mobilenetv3-large-v1',
+      detail: 'Fine-tune two copies of the same MobileNetV3 checkpoint on the same pages for five epochs. Add a conditional 70×70 PatchGAN to one copy.',
+      opportunity: {fit: 5, feasibility: 3, evidence: 3},
+      rationale: 'Compare both final checkpoints on matched Shadows House panels for color coverage, consistency, ink boundaries, and RGB error.'},
     {key: 'proposal:mobilenet-v4', label: 'Refine MobileNetV4 U-Net',
       parentId: 'unet-mobilenetv4-conv-medium-v1',
       detail: 'Evaluate and refine the trained MobileNetV4 Conv-Medium U-Net.',
@@ -93,11 +98,6 @@ const proposalFamilies: {label: string; proposals: Proposal[]}[] = [
       rationale: 'A trained run is archived. V4 had the higher validation MAE of the two MobileNet runs.'},
   ]},
   {label: 'Generative', proposals: [
-    {key: 'proposal:conditional-gan', label: 'CNN + discriminator',
-      parentId: trainedBaselineId,
-      detail: 'Use the baseline CNN architecture as the conditional GAN generator and add discriminator feedback.',
-      opportunity: {fit: 5, feasibility: 3, evidence: 3},
-      rationale: 'Targets color plausibility and reuses the CNN, with extra work to train and tune the discriminator.'},
     {key: 'proposal:diffusion', label: 'Conditional diffusion',
       detail: 'Explore generating plausible palettes conditioned on the grayscale panel.',
       opportunity: {fit: 5, feasibility: 1, evidence: 1},
@@ -106,9 +106,6 @@ const proposalFamilies: {label: string; proposals: Proposal[]}[] = [
 ];
 
 const branchReasons = new Map([
-  ['family:TinyCNN', 'Start with a small CNN to measure how much color it can predict from local grayscale cues. This gives the other CNN experiments a reference.'],
-  ['family:U-Net', 'Explore larger image context with an encoder–decoder. Skip connections bring fine details across from the encoder as the decoder reconstructs color.'],
-  ['family:Generative', 'Explore models that can produce several plausible palettes from the same grayscale panel.'],
   ['cnn-3-v1', 'Use three small convolutions as a starting point for grayscale-to-RGB reconstruction.'],
   [trainedBaselineId, 'Train a three-layer 3×3 CNN with 16 hidden channels to establish the comparison for later changes in activation, context, and capacity.'],
   ['unet-mobilenetv3-large-v1', 'Pair a pretrained MobileNetV3 encoder with the shared U-Net decoder so its validation results can be compared with the V4 encoder under the same recipe.'],
@@ -117,6 +114,8 @@ const branchReasons = new Map([
 
 export function branchReason(parent: PositionedVersion, child: PositionedVersion) {
   if (child.proposal) return `${child.proposal.detail} ${child.proposal.rationale}`;
+  if (child.key === 'unet-mobilenetv3-large-v1-l1-ft-v1') return 'Fine-tune the archived MobileNetV3 checkpoint with RGB L1 for the same number of updates and on the same pages as the PatchGAN arm.';
+  if (child.key === 'unet-mobilenetv3-large-v1-patchgan-v1') return 'Fine-tune the archived MobileNetV3 checkpoint with RGB L1 plus a conditional PatchGAN discriminator. Both arms start from the same weights.';
   if (child.key === colorBinArchitectureId) return 'Keep the baseline feature layers and predict 64 Lab chroma bins per pixel. Decode the selected bin using the input lightness.';
   if (parent.key === trainedBaselineId) {
     const variant = archivedTinyCnnVariants.get(child.key);
@@ -184,13 +183,15 @@ function rootsFor(architectures: Saved<Architecture>[]) {
     const children = families.get(label) ?? [];
     for (const proposal of proposals) {
       if (proposal.key === 'proposal:color-bins' && models.has(colorBinArchitectureId)) continue;
+      if (proposal.key === 'proposal:conditional-gan' && models.has('unet-mobilenetv3-large-v1-l1-ft-v1')
+        && models.has('unet-mobilenetv3-large-v1-patchgan-v1')) continue;
       const {key, label: title, parentId} = proposal;
       const parent = parentId ? models.get(parentId) : undefined;
       (parent?.children ?? children).push({key, label: title, proposal, children: []});
     }
     return {key: 'family:' + label, label, children};
   });
-  return {key: 'project:root', label: 'Manga colorization', children: [...branches, ...otherRoots]};
+  return [...branches, ...otherRoots];
 }
 
 function countLeaves(node: VersionNode): number {
@@ -202,8 +203,8 @@ export function versionTreeLayout(
   availableWidth: number,
   expanded: ReadonlySet<string> = new Set(),
 ) {
-  const root = rootsFor(architectures);
-  const leafCount = countLeaves(root);
+  const roots = rootsFor(architectures);
+  const leafCount = roots.reduce((total, root) => total + countLeaves(root), 0);
   const availableCardWidth = Math.floor((availableWidth - 2 * PADDING - (leafCount - 1) * COLUMN_GAP) / leafCount);
   const cardWidth = availableWidth
     ? Math.min(MAX_CARD_WIDTH, Math.max(MIN_CARD_WIDTH, availableCardWidth))
@@ -253,8 +254,12 @@ export function versionTreeLayout(
     return placed;
   }
 
-  const measured = measure(root);
-  const rootPosition = place(measured, PADDING, 0);
+  let left = PADDING;
+  for (const root of roots.map(measure)) {
+    place(root, left, 0);
+    left += root.subtreeWidth + COLUMN_GAP;
+  }
+  const width = left - COLUMN_GAP + PADDING;
 
   let height = PADDING;
   const rowBottoms = rowHeights.map(rowHeight => {
@@ -266,7 +271,5 @@ export function versionTreeLayout(
   for (const node of nodes) {
     node.y = height - rowBottoms[node.depth] - (rowHeights[node.depth] + node.height) / 2;
   }
-  const width = measured.subtreeWidth + 2 * PADDING;
-  rootPosition.x = width / 2;
   return {nodes, links, width, height};
 }

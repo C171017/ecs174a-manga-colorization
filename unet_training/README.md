@@ -45,3 +45,46 @@ stopping compute does not remove that volume or its existing storage charges.
 The data loader and split safeguards were copied from the user's archived
 baseline-v1.00/tinycnn source on the existing RunPod volume. Preparation state,
 connection secrets and runtime logs are under ignored .training-state/unet-prep.
+
+## MobileNetV3 L1 and PatchGAN fine-tune
+
+`compare_patchgan.py` initializes both generators from the verified epoch-4
+MobileNetV3 `best.pt`. Both arms reset AdamW and use the same native-resolution
+pages, loader order, batch size, BF16 precision and five-epoch budget. The last
+checkpoint from each arm is the comparison point. The treatment adds a
+32-channel-base conditional PatchGAN with a 70×70 convolutional field and
+uses `RGB L1 + 0.01 × adversarial loss`. The discriminator sees clipped RGB.
+Both generators use unclipped RGB for L1 and validation metrics. Step logs
+include separate adversarial and discriminator losses for the treatment.
+
+Before launching, select the GPU using the ranked Community Cloud checklist.
+Stage the code, pinned dataset and manifest, and the archived checkpoint on the
+persistent Pod volume disk. In a new results directory on that volume, save
+`config.json` with `volume_root`, `dataset_root`, `manifest` and
+`initial_checkpoint` set to the actual mounted paths. Set `gpu_model` to the
+selected model (for example `RTX 3070`). The launcher trains the L1 arm, then
+the PatchGAN arm. Set an absolute Unix deadline from the approved GPU runtime
+and reserve time for result retrieval.
+The guard and independent watchdog use the RunPod pod-scoped environment.
+
+```sh
+python -m unet_training.guard --patchgan-comparison --config "$comparison_dir/config.json" --deadline "$comparison_deadline" &
+comparison_guard_pid=$!
+python -m unet_training.watchdog --root "$comparison_dir" --deadline "$comparison_deadline" --pid "$comparison_guard_pid"
+```
+
+After both arms complete, `run.tar` and `run.verified.json` are written beside
+`run/` on the volume. Retrieve and verify the archive and confirm the pod has
+stopped before publishing. Keep the extracted `run/` beside the archive and
+receipt. Then run this from the repository root using the training Python
+environment. `dashboard.json` is a saved response from `/api/experiments`, used
+to reuse the parent architecture diagram.
+
+```sh
+python -m scripts.export_patchgan_comparison --directory "$comparison_dir/run" --manifest "$split_manifest" --parent-json dashboard.json --output "$comparison_dir/bundle"
+```
+
+Import the generated bundle with `dashboard/scripts/import_experiment.py` using
+the local dashboard URL. Both results appear under MobileNetV3-Large with the
+same six held-out pages. Compare color coverage, consistency within regions,
+and boundary bleed alongside full-validation and colorful-pixel RGB error.
