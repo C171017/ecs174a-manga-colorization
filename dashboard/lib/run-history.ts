@@ -7,20 +7,34 @@ export function latestSavedRun(runs: Saved<Run>[] | undefined, architectureId: s
     .at(-1);
 }
 
-// Among the archived pages shared across the models, this reference has the widest
-// combination of hue variety and light-to-dark range in the colored regions.
-const representativeSource = 'data/train-00036-of-00043.parquet:1:70';
+// The original montage opens on this shared, high-color panel.
+const featuredSource = 'data/train-00036-of-00043.parquet:1:70';
+const previewShard = 'data/train-00036-of-00043.parquet:';
+const previewDataset = 'MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897';
+// Percent centers measured from the printed area of the shared grayscale pages.
+const artworkCenters: Record<string, number> = {
+  '1:71': 50, '1:72': 51.1, '1:73': 44.8, '1:74': 55.25, '1:75': 44.8,
+  '2:0': 55.25, '2:1': 55.25, '2:2': 44.8,
+};
 
-export function representativeColorization(run?: Run) {
-  if (run?.status !== 'completed') return;
-  return run.samples.find(sample =>
-    sample.split === 'validation' && sample.datasetVersion === run.datasetVersion
-    && sample.checkpoint === run.checkpoint
-    && (sample.provenance
-      ? sample.provenance.sourcePairId === representativeSource
-      : sample.notes?.startsWith(`Original source ${representativeSource};`)
-        || sample.notes?.startsWith(`Source pair: ${representativeSource};`))
-  )?.prediction;
+export function checkpointColorizations(run: Run) {
+  const pages = new Map<string, {page: string; src: string; reference: string; featured: boolean; artworkCenter?: number}>();
+  if (run.status !== 'completed') return [...pages.values()];
+  for (const sample of run.samples) {
+    if (sample.split !== 'validation' || sample.datasetVersion !== run.datasetVersion
+        || sample.checkpoint !== run.checkpoint) continue;
+    const source = sample.provenance?.sourcePairId
+      ?? sample.notes?.match(/^(?:Original source |Source pair: )([^;]+);/)?.[1];
+    // Without source identity, the image can only be shown for its own run.
+    const page = JSON.stringify(source ? [sample.datasetVersion, source] : [run.id, sample.id, null]);
+    const artworkCenter = sample.datasetVersion === previewDataset && source?.startsWith(previewShard)
+      ? artworkCenters[source.slice(previewShard.length)] : undefined;
+    if (!pages.has(page)) pages.set(page, {
+      page, src: sample.prediction, reference: sample.target, featured: source === featuredSource, artworkCenter,
+    });
+    if (pages.size === 6) break;
+  }
+  return [...pages.values()];
 }
 
 const unclippedRgbMaeDefinition = 'Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.';

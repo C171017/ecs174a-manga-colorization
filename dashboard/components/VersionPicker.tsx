@@ -1,9 +1,9 @@
 'use client';
 
 import {createElement, memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent} from 'react';
-import {CheckCircle2} from 'lucide-react';
+import {CheckCircle2, ChevronLeft, ChevronRight} from 'lucide-react';
 import type {Architecture, Run, Saved} from '@/lib/contract';
-import {bestEpochLosses, latestSavedRun, representativeColorization, validationMaeChange, type BestEpochLoss} from '@/lib/run-history';
+import {bestEpochLosses, checkpointColorizations, latestSavedRun, validationMaeChange, type BestEpochLoss} from '@/lib/run-history';
 import {architectureLayout} from '@/lib/architecture-layout';
 import {branchReason, opportunityScore, opportunityWeights, trainedBaselineId, versionTreeLayout} from '@/lib/version-tree-layout';
 import {Popover, PopoverContent, PopoverTrigger} from './ui/popover';
@@ -11,6 +11,7 @@ import {Popover, PopoverContent, PopoverTrigger} from './ui/popover';
 const MIN_ZOOM = .7;
 const MAX_ZOOM = 1.6;
 const ZOOM_STEP = 1.25;
+export const versionHistoryDragThreshold = 5;
 
 function ColorBinNote({detail, rationale}: {detail: string; rationale: string}) {
   return (
@@ -89,32 +90,43 @@ function cardTitle(architecture: Architecture) {
   return architecture.name;
 }
 
-function ColorizationPanel({src}: {src: string}) {
+type Colorization = ReturnType<typeof checkpointColorizations>[number];
+
+function PreviewArtwork({preview, src = preview.src, alt = ''}: {preview: Colorization; src?: string; alt?: string}) {
+  const {artworkCenter} = preview;
   return (
-    <span className="version-colorization-panel">
-      <img src={src} alt="" draggable={false} />
+    <span className="version-colorization-panel" data-featured={preview.featured}
+      data-trimmed={artworkCenter !== undefined}
+      style={artworkCenter === undefined ? undefined : {'--preview-image-left': `-${artworkCenter}%`} as CSSProperties}>
+      <img key={src} src={src} alt={alt} draggable={false} />
     </span>
   );
 }
 
 function VersionCard({
-  architecture, selected, current, relationship, loss, preview, expanded, onSelect, onTogglePreview,
+  architecture, selected, current, relationship, loss, pages = [], activePage, expanded, onSelect, onTogglePreview, onChangePage,
 }: {
   architecture: Saved<Architecture>;
   selected: boolean;
   current: boolean;
   relationship?: string;
   loss?: BestEpochLoss;
-  preview?: string;
+  pages?: Colorization[];
+  activePage?: string;
   expanded: boolean;
   onSelect: (id: string) => void;
   onTogglePreview: (id: string, stack: HTMLDivElement | null) => void;
+  onChangePage: (pages: Colorization[], direction: -1 | 1) => void;
 }) {
   const stack = useRef<HTMLDivElement>(null);
   const {id} = architecture;
   const name = cardTitle(architecture);
   const showArchitecture = `Return to architecture for ${name}`;
   const togglePreview = `${expanded ? 'Put away' : 'Enlarge'} colorization for ${name}`;
+  const pageIndex = pages.findIndex(page => page.page === activePage);
+  const preview = pages[pageIndex];
+  const previewStatus = pageIndex < 0 ? 'Preview unavailable for this page'
+    : `Preview ${pageIndex + 1} of ${pages.length}`;
 
   const status = loss && [
     loss.epoch ? `Best epoch ${loss.epoch}` : 'Selected checkpoint',
@@ -129,7 +141,7 @@ function VersionCard({
     <div className="version-card-stack" ref={stack} data-selected={selected}
       data-loss={loss ? loss.color ? 'comparable' : 'unscaled' : undefined}
       style={loss?.color ? {'--checkpoint-loss-edge': loss.color} as CSSProperties : undefined}>
-      <button type="button" className="version-picker-card version-architecture-card"
+      <button type="button" className="version-picker-card version-architecture-card" data-version-history-region=""
         data-position={expanded ? 'rear' : 'front'}
         aria-label={expanded ? showArchitecture : name}
         aria-pressed={expanded ? undefined : selected}
@@ -142,18 +154,31 @@ function VersionCard({
         <span className="version-card-name" aria-hidden="true">{name}</span>
         {current && <CheckCircle2 size={12} className="version-card-current" aria-hidden="true" />}
       </button>
-      {preview && <button type="button" className="version-picker-card version-colorization-card"
+      {pages.length > 0 && <button type="button" className="version-picker-card version-colorization-card" data-version-history-region=""
         id={`version-preview-${id}`} data-position={expanded ? 'front' : 'rear'}
         aria-label={togglePreview}
-        aria-description={status}
-        title={[togglePreview, status].filter(Boolean).join(' · ')}
+        aria-description={[previewStatus, status].filter(Boolean).join(' · ')}
+        title={[togglePreview, previewStatus, status].filter(Boolean).join(' · ')}
         aria-expanded={expanded}
         onClick={() => onTogglePreview(id, stack.current)}>
         <span className="version-card-artwork" aria-hidden="true">
-          <ColorizationPanel src={preview} />
+          {preview ? <PreviewArtwork preview={preview} />
+            : expanded && <span className="version-preview-unavailable">Preview unavailable for this page</span>}
         </span>
         {expanded && lossBadge}
       </button>}
+      {expanded && pages.length > 1 && (
+        <>
+          <button type="button" className="version-preview-arrow" data-direction="previous" data-version-history-region=""
+            aria-label={`Previous comparison page from ${name}`} onClick={() => onChangePage(pages, -1)}>
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+          <button type="button" className="version-preview-arrow" data-direction="next" data-version-history-region=""
+            aria-label={`Next comparison page from ${name}`} onClick={() => onChangePage(pages, 1)}>
+            <ChevronRight size={22} aria-hidden="true" />
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -183,6 +208,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
 }) {
   const [availableWidth, setAvailableWidth] = useState(0);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [selectedPage, setSelectedPage] = useState<string>();
   const [panning, setPanning] = useState(false);
   const [zoomView, setZoomView] = useState({scale: 1, left: 0, top: 0});
   const zoom = zoomView.scale;
@@ -190,7 +216,7 @@ export default function VersionPicker({architectures, runs, selected, current, o
   const viewport = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const pendingZoom = useRef<typeof zoomView | null>(null);
-  const pan = useRef<{pointer: number; x: number; y: number; left: number; top: number} | null>(null);
+  const pan = useRef<{pointer: number; x: number; y: number; left: number; top: number; dragging: boolean} | null>(null);
   const anchor = useRef<{id: string; stack: HTMLDivElement; before: DOMRect; x: number; y: number} | null>(null);
   const completedRuns = useMemo(() => runs.filter(run => run.status === 'completed'), [runs]);
   const runsByArchitecture = useMemo(() => new Map(architectures.flatMap(({id}) => {
@@ -198,16 +224,29 @@ export default function VersionPicker({architectures, runs, selected, current, o
     return run ? [[id, run] as const] : [];
   })), [architectures, completedRuns]);
   const losses = useMemo(() => bestEpochLosses([...runsByArchitecture.values()]), [runsByArchitecture]);
-  const previews = useMemo(() => new Map([...runsByArchitecture].map(([id, run]) => [
-    id, representativeColorization(run),
-  ])), [runsByArchitecture]);
+  const {previews, coverage, references, initialPage} = useMemo(() => {
+    const previews = new Map([...runsByArchitecture].map(([id, run]) => [id, checkpointColorizations(run)]));
+    const coverage = new Map<string, number>();
+    const references = new Map<string, Colorization>();
+    for (const pages of previews.values()) {
+      for (const preview of pages) {
+        coverage.set(preview.page, (coverage.get(preview.page) ?? 0) + 1);
+        if (!references.has(preview.page)) references.set(preview.page, preview);
+      }
+    }
+    const initialPage = [...coverage].sort((a, b) => b[1] - a[1])[0]?.[0];
+    return {previews, coverage, references, initialPage};
+  }, [runsByArchitecture]);
+  const activePage = selectedPage && coverage.has(selectedPage) ? selectedPage : initialPage;
+  const reference = activePage && references.get(activePage);
   const visibleExpansions = useMemo(
-    () => new Set(expandedIds.filter(id => previews.get(id))), [expandedIds, previews],
+    () => new Set(expandedIds.filter(id => previews.get(id)?.length)), [expandedIds, previews],
   );
   const {nodes, links, width, height} = useMemo(
     () => versionTreeLayout(architectures, availableWidth, visibleExpansions),
     [architectures, availableWidth, visibleExpansions],
   );
+  const comparisonCard = nodes.find(node => visibleExpansions.has(node.key)) ?? nodes.find(node => node.architecture);
 
   const changeZoom = useCallback((factor: number | null, pointer?: {x: number; y: number}) => {
     const scroll = viewport.current;
@@ -257,21 +296,37 @@ export default function VersionPicker({architectures, runs, selected, current, o
     setExpandedIds(ids => ids.includes(id) ? ids.filter(open => open !== id) : [...ids, id]);
   }
 
+  function changePreviewPage(pages: Colorization[], direction: -1 | 1) {
+    setSelectedPage(previous => {
+      const current = previous && coverage.has(previous) ? previous : initialPage;
+      const index = pages.findIndex(page => page.page === current);
+      const next = index < 0 ? (direction === 1 ? 0 : pages.length - 1)
+        : (index + direction + pages.length) % pages.length;
+      return pages[next].page;
+    });
+  }
+
   function startPan(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse' || event.button !== 0 ||
       (event.target instanceof Element && event.target.closest('button'))) return;
     const scroll = event.currentTarget;
     pan.current = {pointer: event.pointerId, x: event.clientX, y: event.clientY,
-      left: scroll.scrollLeft, top: scroll.scrollTop};
+      left: scroll.scrollLeft, top: scroll.scrollTop, dragging: false};
     scroll.setPointerCapture(event.pointerId);
-    setPanning(true);
   }
 
   function movePan(event: PointerEvent<HTMLDivElement>) {
     const gesture = pan.current;
     if (gesture?.pointer !== event.pointerId) return;
-    event.currentTarget.scrollLeft = gesture.left + gesture.x - event.clientX;
-    event.currentTarget.scrollTop = gesture.top + gesture.y - event.clientY;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.dragging) {
+      if (Math.hypot(dx, dy) <= versionHistoryDragThreshold) return;
+      gesture.dragging = true;
+      setPanning(true);
+    }
+    event.currentTarget.scrollLeft = gesture.left - dx;
+    event.currentTarget.scrollTop = gesture.top - dy;
   }
 
   function stopPan(event: PointerEvent<HTMLDivElement>) {
@@ -382,14 +437,20 @@ export default function VersionPicker({architectures, runs, selected, current, o
 
   return (
     <>
-    {losses.size > 0 && <div className="version-loss-legend">
+    {losses.size > 0 && <div className="version-loss-legend" data-version-history-region="">
       <strong>Best-epoch validation loss</strong>
       {[...losses.values()].some(loss => loss.color) && <span>Lower MAE <i aria-hidden="true" /> Higher MAE</span>}
     </div>}
+    {reference && <figure className="version-reference" data-version-history-region="">
+      <div className="version-reference-art"
+        style={comparisonCard ? {aspectRatio: `${comparisonCard.width} / ${comparisonCard.height}`} : undefined}>
+        <PreviewArtwork preview={reference} src={reference.reference} alt="Original colors on the selected comparison page" />
+      </div>
+    </figure>}
     <div className="version-tree-viewport" ref={viewport} role="region" aria-label="Version tree canvas" aria-describedby={zoomHelp}
       tabIndex={0} data-panning={panning} onPointerDown={startPan} onPointerMove={movePan}
       onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan} onKeyDown={onZoomKey}>
-      <span id={zoomHelp} hidden>Control-scroll to zoom at the pointer. Press plus or minus to zoom, or zero to reset.</span>
+      <span id={zoomHelp} hidden>Control-scroll to zoom at the pointer. Press plus or minus to zoom, or zero to reset. Click open space or press Escape to close history.</span>
       <div className="version-tree-plane">
       <div className="version-tree-frame" style={{width: width * zoom, height: height * zoom}} ref={frame}>
       <div className="version-tree" style={{width, height, transform: `scale(${zoom})`}}>
@@ -424,15 +485,16 @@ export default function VersionPicker({architectures, runs, selected, current, o
                 aria-description={proposalDescription}>
                 {saved ? (
                   <VersionCard architecture={saved} selected={saved.id === selected} current={saved.id === current}
-                    loss={run && losses.get(run.id)} relationship={relationship} preview={previews.get(saved.id)}
-                    expanded={visibleExpansions.has(saved.id)} onSelect={onSelect} onTogglePreview={togglePreview} />
+                    loss={run && losses.get(run.id)} relationship={relationship}
+                    pages={previews.get(saved.id)} activePage={activePage} expanded={visibleExpansions.has(saved.id)}
+                    onSelect={onSelect} onTogglePreview={togglePreview} onChangePage={changePreviewPage} />
                 ) : rating ? (
-                  <div className="version-proposal-card" title={proposalDescription}>
+                  <div className="version-proposal-card" title={proposalDescription} data-version-history-region="">
                     <span>Proposal</span>
                     <strong>{label}</strong>
                     <span className="version-proposal-score">Opportunity {opportunityScore(rating)}/100</span>
                   </div>
-                ) : <span className="version-tree-label">{label}</span>}
+                ) : <span className="version-tree-label" data-version-history-region="">{label}</span>}
               </li>
             );
           })}
@@ -442,10 +504,17 @@ export default function VersionPicker({architectures, runs, selected, current, o
           const to = nodeTitle(child);
           return (
             <Popover key={child.key}>
-              <PopoverTrigger className="version-link-info" data-proposed={Boolean(child.proposal)}
+              <PopoverTrigger className="version-link-info" data-proposed={Boolean(child.proposal)} data-version-history-region=""
                 style={{left: x, top: y}} aria-label={`Why does ${from} branch to ${to}?`}>?</PopoverTrigger>
-              <PopoverContent className="version-link-note" aria-label={`${from} to ${to}`}
+              <PopoverContent className="version-link-note" aria-label={`${from} to ${to}`} data-version-history-region=""
                 side="top" sideOffset={8} collisionPadding={12} hideWhenDetached
+                onInteractOutside={event=>{
+                  const original=event.detail.originalEvent;
+                  const target=original.target;
+                  // The workspace handles backdrop clicks, including the margin around this note.
+                  if(target===viewport.current||(original.type==='pointerdown'&&target instanceof Element
+                    &&target.closest('.lab-workspace')&&!target.closest('button,a[href]')))event.preventDefault();
+                }}
                 onEscapeKeyDown={event => event.stopPropagation()}>
                 <strong>{from} → {to}</strong>
                 {child.key === 'proposal:color-bins' && child.proposal

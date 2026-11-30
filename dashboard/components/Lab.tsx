@@ -2,7 +2,7 @@
 import {useEffect,useState,useRef, type ReactNode} from 'react';
 import {Layers3,Upload,Download,X,Check,SlidersHorizontal,Image as ImageIcon,Activity,Copy,History,Settings as SettingsIcon} from 'lucide-react';
 import ModelExplorer from './ModelExplorer';
-import VersionPicker from './VersionPicker';
+import VersionPicker,{versionHistoryDragThreshold} from './VersionPicker';
 import TrainingPanel from './TrainingPanel';
 import ResultsPanel from './ResultsPanel';
 import {supportsActivationReplay,type LayerEntry} from './ActivationWalkthrough';
@@ -17,6 +17,22 @@ const views = [
 ] as const;
 type View = typeof views[number]['id'];
 type Panel = View | 'history';
+
+const historyRegion = '[data-version-history-region]';
+const historyClickMargin = 20;
+
+function isNearHistoryRegion(x:number,y:number){
+ const viewport=document.querySelector('.version-tree-viewport')?.getBoundingClientRect();
+ return Array.from(document.querySelectorAll(historyRegion)).some(region=>{
+  const rect=region.getBoundingClientRect();
+  const clip=region.closest('.version-tree-viewport')?viewport:undefined;
+  const left=Math.max(rect.left,clip?.left??0),right=Math.min(rect.right,clip?.right??window.innerWidth);
+  const top=Math.max(rect.top,clip?.top??0),bottom=Math.min(rect.bottom,clip?.bottom??window.innerHeight);
+  if(left>=right||top>=bottom)return false;
+  const dx=Math.max(left-x,0,x-right),dy=Math.max(top-y,0,y-bottom);
+  return Math.hypot(dx,dy)<=historyClickMargin;
+ });
+}
 
 type Data={architectures:Saved<Architecture>[];runs:Saved<Run>[];currentVersionId:string;lastImportAt:string|null;checkedAt:string;updateMode:string;writeAuthRequired?:boolean};
 function visibleVersions(data:Data){
@@ -41,6 +57,7 @@ export default function Lab(){
  const [layerEntry,setLayerEntry]=useState<(LayerEntry&{architectureId:string})|undefined>();
  const dialogRef=useRef<HTMLElement>(null);
  const returnFocus=useRef<HTMLElement|null>(null);
+ const historyPress=useRef<{id:number;x:number;y:number}|null>(null);
  const [data,setData]=useState<Data|null>(null),[requestedVersion,setVersion]=useState(''),[selected,setSelected]=useState('conv1'),[panel,setPanel]=useState<Panel|null>('history'),[importOpen,setImportOpen]=useState(false),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[uploaded,setUploaded]=useState<{name:string;url:string}[]>([]);const file=useRef<HTMLInputElement>(null),images=useRef<HTMLInputElement>(null),refreshing=useRef(false),currentVersion=useRef('');
  async function refresh(){if(refreshing.current)return;refreshing.current=true;try{const r=await fetch('/api/experiments',{cache:'no-store'}),j=await r.json() as Data & {error?:string};if(!r.ok)throw new Error(j.error||'Unable to load experiments');const versions=visibleVersions(j),nextCurrent=visibleCurrent(j,versions),previousCurrent=currentVersion.current;currentVersion.current=nextCurrent;setData(prev=>({...j,architectures:j.architectures.map((x:Saved<Architecture>)=>prev?.architectures.find(v=>v.id===x.id&&v._hash===x._hash)||x)}));setVersion(v=>!v||v===previousCurrent||!versions.some(a=>a.id===v)?nextCurrent:v);setError('');}catch(e){setError(String(e));}finally{refreshing.current=false;}}
  useEffect(()=>{let active=true;const update=()=>{if(active&&document.visibilityState==='visible')void refresh();};update();const timer=window.setInterval(update,15000);window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);};},[]);
@@ -79,15 +96,30 @@ export default function Lab(){
   if(panel) document.getElementById(`lab-dock-${panel}`)?.focus();
   setPanel(null);
  }
- return <main className="lab lab-workspace" onKeyDown={e=>{
+ return <main className="lab lab-workspace" onPointerDownCapture={event=>{
+  historyPress.current=panel==='history'&&a&&!importOpen&&event.isPrimary&&event.button===0
+   ? {id:event.pointerId,x:event.clientX,y:event.clientY}:null;
+ }} onPointerMoveCapture={event=>{
+  const press=historyPress.current;
+  if(press?.id===event.pointerId&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>versionHistoryDragThreshold){
+   historyPress.current=null;
+  }
+ }} onPointerCancelCapture={()=>{historyPress.current=null;}} onClick={event=>{
+  const press=historyPress.current;
+  historyPress.current=null;
+  if(!press||panel!=='history'||importOpen||event.defaultPrevented||event.detail===0||
+   Math.hypot(event.clientX-press.x,event.clientY-press.y)>versionHistoryDragThreshold)return;
+  if(event.target instanceof Element&&event.target.closest(`${historyRegion},button,a[href]`))return;
+  if(!isNearHistoryRegion(event.clientX,event.clientY))closePanel();
+ }} onKeyDown={e=>{
   if(e.key!=='Escape'||importOpen||e.defaultPrevented)return;
   if(panel)closePanel();
  }}>
   <div className="lab-shell lab-content">
-   {error&&!importOpen&&<div className="error" role="alert">{error}<button onClick={refresh}>Retry</button></div>}
+   {error&&!importOpen&&<div className="error" role="alert" data-version-history-region="">{error}<button onClick={refresh}>Retry</button></div>}
    {!a||!data?<div className="loading"><Layers3 size={25}/><p>{error?'Saved experiments are unavailable.':'Loading experiments…'}</p><button className="primary" onClick={event=>openImport(event.currentTarget)}><Upload size={16}/>Import experiment</button></div>:<>
     <ModelExplorer key={a.id} architecture={a} selected={node?.id||''} onSelect={setSelected} realActivations={supportsActivationReplay(a.id)} activationEntry={layerEntry?.architectureId===a.id?layerEntry:undefined} controlsVisible={panel===null} keyboardEnabled={!importOpen&&panel===null}/>
-    <nav className="workspace-dock workspace-glass" aria-label="Workspace panels">
+    <nav className="workspace-dock workspace-glass" aria-label="Workspace panels" data-version-history-region="">
       {views.map(({id,label,Icon})=><button key={id} id={`lab-dock-${id}`} aria-expanded={panel===id} aria-controls="lab-run-content" onClick={()=>toggle(id)}>
        <Icon size={16}/>{label}
       </button>)}
@@ -103,7 +135,7 @@ export default function Lab(){
      <button type="button" className="workspace-experiment-close" onClick={closePanel} aria-label="Close experiment panel"><X size={16}/></button>
     </section>
     <div className="workspace-history-controls">
-     <button id="lab-dock-history" className="workspace-history-toggle" type="button"
+     <button id="lab-dock-history" className="workspace-history-toggle" type="button" data-version-history-region=""
        aria-label="Version history" title="Version history" aria-expanded={panel==='history'}
        aria-controls="lab-history-content" onClick={()=>toggle('history')}>
       <History size={20}/>
