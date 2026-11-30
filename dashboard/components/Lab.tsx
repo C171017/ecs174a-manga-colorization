@@ -1,10 +1,10 @@
 'use client';
 import {useEffect,useState,useRef, type ReactNode} from 'react';
-import {Layers3,ChevronDown,Upload,Download,X,Check,SlidersHorizontal,Image as ImageIcon,Activity,Copy,History,Settings as SettingsIcon} from 'lucide-react';
+import {Layers3,Upload,Download,X,Check,SlidersHorizontal,Image as ImageIcon,Activity,Copy,History,Settings as SettingsIcon} from 'lucide-react';
 import ModelExplorer from './ModelExplorer';
 import VersionPicker from './VersionPicker';
 import TrainingPanel from './TrainingPanel';
-import PreviewGallery from './PreviewGallery';
+import ResultsPanel from './ResultsPanel';
 import {supportsActivationReplay,type LayerEntry} from './ActivationWalkthrough';
 import {Architecture,Run,Saved,baseline} from '@/lib/contract';
 import {trainedBaselineId} from '@/lib/version-tree-layout';
@@ -96,7 +96,8 @@ export default function Lab(){
     <section className="lab-card experiment-panel workspace-experiment workspace-glass" id="lab-run-content" aria-label={views.find(v=>v.id===panel)?.label??'Experiment data'} hidden={!panel||panel==='history'}>
      <div className="workspace-experiment-content">
      {panel==='training'&&<TrainingPanel run={run} objective={a.loss}/>}
- {panel==='results'&&<div className="results-panel">{run?.notes?.startsWith('INTEGRATION TEST')&&<p className="preview-qa" role="note">Synthetic QA only · this integration test is not a trained model result. {run.notes}</p>}{!!run?.metrics.length&&<section aria-label="Evaluation metrics"><div className="metric-grid">{run.metrics.map((m,i)=><div className="metric" key={i}><span>{m.name}{!m.name.toLowerCase().split(/[^a-z]+/).includes(m.split)&&` · ${m.split}`}</span><strong>{m.value.toPrecision(5)}</strong><small>{m.definition}</small><details className="run-details"><summary>Metric details <ChevronDown size={14}/></summary><dl><div><dt>Dataset</dt><dd>{m.datasetVersion}</dd></div><div><dt>Checkpoint</dt><dd>{m.checkpoint}</dd></div></dl></details></div>)}</div></section>}<PreviewGallery run={run} onLayers={supportsActivationReplay(a.id)?openActivations:undefined}/>{run&&Number(run.hyperparameters?.preview_requested)>Number(run.hyperparameters?.preview_available)&&<p className="subtle-note" role="note">{Number(run.hyperparameters.preview_available)} of {Number(run.hyperparameters.preview_requested)} saved preview images are available. Missing images will be retried; the complete recorded loss history is included.</p>}</div>}
+     {panel==='results'&&<ResultsPanel key={run?.id} run={run}
+      onLayers={supportsActivationReplay(a.id)?openActivations:undefined}/>}
  {panel==='config'&&<div className="config-grid"><div><h3>Training setup</h3><Field label="Objective" value={a.loss}/><Field label="Seed" value={run?.seed}/><Field label="Image size" value={run?.imageSize}/><Field label="Crop size" value={run?.cropSize}/>{Object.entries(run?.hyperparameters||{}).map(([k,v])=><Field key={k} label={k} value={String(v)}/>)}{!Object.keys(run?.hyperparameters||{}).length&&<p className="subtle-note">Optimizer, learning rate, batch size, and epochs are not selected.</p>}</div><div><h3>Reproducibility</h3><Field label="Architecture ID" value={a.id}/><Field label="Checkpoint" value={run?.checkpoint}/><Field label="Code / source" value={run?.source||a.source}/><Field label="Core ML" value={run?.coreML||a.coreML}/><p className="subtle-note">{a.receptiveField===7?'A 7 × 7 receptive field sees only local context; long-range color consistency is a future comparison.':'Record conversion, numerical parity and device performance with the checkpoint.'}</p></div></div>}
      </div>
      <button type="button" className="workspace-experiment-close" onClick={closePanel} aria-label="Close experiment panel"><X size={16}/></button>

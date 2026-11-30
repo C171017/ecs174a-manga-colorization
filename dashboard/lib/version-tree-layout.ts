@@ -116,6 +116,8 @@ export function branchReason(parent: PositionedVersion, child: PositionedVersion
   if (child.proposal) return `${child.proposal.detail} ${child.proposal.rationale}`;
   if (child.key === 'unet-mobilenetv3-large-v1-l1-ft-v1') return 'Fine-tune the archived MobileNetV3 checkpoint with RGB L1 for the same number of updates and on the same pages as the PatchGAN arm.';
   if (child.key === 'unet-mobilenetv3-large-v1-patchgan-v1') return 'Fine-tune the archived MobileNetV3 checkpoint with RGB L1 plus a conditional PatchGAN discriminator. Both arms start from the same weights.';
+  if (child.key === 'unet-mobilenetv3-large-v1-l1-control-v2') return 'Continue from the saved MobileNetV3 epoch-4 checkpoint with ordinary RGB L1. This is the matched control for chroma weighting.';
+  if (child.key === 'unet-mobilenetv3-large-v1-chroma-l1-v1') return 'Continue from the same MobileNetV3 epoch-4 checkpoint and double the weight of colorful target pixels in RGB L1.';
   if (child.key === colorBinArchitectureId) return 'Keep the baseline feature layers and predict 64 Lab chroma bins per pixel. Decode the selected bin using the input lightness.';
   if (parent.key === trainedBaselineId) {
     const variant = archivedTinyCnnVariants.get(child.key);

@@ -13,7 +13,37 @@ export const architectureSchema = z.object({id, name:z.string().min(1).max(120),
  if(a.edges.some(e=>!ids.has(e.from)||!ids.has(e.to)))c.addIssue({code:'custom',message:'Every connection must reference an existing layer'});
  if(a.nodes.some(n=>!walk(n.id)))c.addIssue({code:'custom',message:'Architecture must be a directed acyclic graph'});
 });
-export const runSchema=z.object({id,runId:id,architectureId:id,previousSnapshotId:id.nullable().optional(),createdAt:z.string().datetime(),status:z.enum(['proposed','running','completed','failed']),datasetVersion:maybe,splitVersion:maybe,seed:z.number().int().nullable().optional(),imageSize:maybe,cropSize:maybe,hyperparameters:z.record(z.union([z.string().max(500),z.number().finite(),z.boolean(),z.null()])).default({}),hardware:maybe,durationSeconds:z.number().nonnegative().nullable().optional(),cost:z.object({amount:z.number().nonnegative(),currency:z.string().regex(/^[A-Z]{3}$/),basis:z.enum(['measured','estimated'])}).strict().nullable().optional(),checkpoint:maybe,source:maybe,metrics:z.array(z.object({name:short,value:z.number().finite(),definition:short,split:z.enum(['train','validation','test']),datasetVersion:short,checkpoint:short}).strict()).max(40).default([]),history:z.array(z.object({step:z.number().nonnegative(),train:z.number().nonnegative().nullable().optional(),validation:z.number().nonnegative().nullable().optional()}).strict()).max(20000).default([]),samples:z.array(z.object({id, input:ref,prediction:ref,target:ref,datasetVersion:short,split:z.enum(['train','validation','test']),checkpoint:short,notes:maybe,preview:z.boolean().optional(),provenance:z.object({sourcePairId:z.string().min(1).max(200),step:z.number().int().nonnegative(),splitVersion:short,candidateDigest:z.string().regex(/^[a-f0-9]{64}$/),selectionSeed:z.number().int(),imageSha256:z.object({input:z.string().regex(/^[a-f0-9]{64}$/),prediction:z.string().regex(/^[a-f0-9]{64}$/),target:z.string().regex(/^[a-f0-9]{64}$/)}).strict()}).strict().optional()}).strict()).max(100).default([]),coreML:maybe,notes:maybe}).strict().superRefine((r,c)=>{if(r.status==='completed'&&(!r.datasetVersion||!r.splitVersion||!r.checkpoint))c.addIssue({code:'custom',message:'Completed runs require datasetVersion, splitVersion and checkpoint'}); if(r.history.some((p,i)=>i>0&&p.step<=r.history[i-1].step))c.addIssue({code:'custom',message:'Loss steps must be strictly increasing'}); if(r.samples.some(s=>s.preview&&(!s.provenance||s.datasetVersion!==r.datasetVersion||s.provenance.splitVersion!==r.splitVersion||s.checkpoint!==r.checkpoint||s.split==='train')))c.addIssue({code:'custom',message:'Fixed previews require held-out dataset/split/checkpoint provenance matching the run snapshot'});});
+const checkpointSchema = z.object({
+ epoch: z.number().int().positive(),
+ step: z.number().int().positive(),
+ checkpoint: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+}).strict();
+export const runSchema=z.object({id,runId:id,architectureId:id,previousSnapshotId:id.nullable().optional(),createdAt:z.string().datetime(),status:z.enum(['proposed','running','completed','failed']),datasetVersion:maybe,splitVersion:maybe,seed:z.number().int().nullable().optional(),imageSize:maybe,cropSize:maybe,hyperparameters:z.record(z.union([z.string().max(500),z.number().finite(),z.boolean(),z.null()])).default({}),hardware:maybe,durationSeconds:z.number().nonnegative().nullable().optional(),cost:z.object({amount:z.number().nonnegative(),currency:z.string().regex(/^[A-Z]{3}$/),basis:z.enum(['measured','estimated'])}).strict().nullable().optional(),checkpoint:maybe,checkpoints:z.array(checkpointSchema).min(1).max(100).optional(),source:maybe,metrics:z.array(z.object({name:short,value:z.number().finite(),definition:short,split:z.enum(['train','validation','test']),datasetVersion:short,checkpoint:short}).strict()).max(40).default([]),history:z.array(z.object({step:z.number().nonnegative(),train:z.number().nonnegative().nullable().optional(),validation:z.number().nonnegative().nullable().optional()}).strict()).max(20000).default([]),samples:z.array(z.object({id, input:ref,prediction:ref,target:ref,datasetVersion:short,split:z.enum(['train','validation','test']),checkpoint:short,notes:maybe,preview:z.boolean().optional(),provenance:z.object({sourcePairId:z.string().min(1).max(200),step:z.number().int().nonnegative(),splitVersion:short,candidateDigest:z.string().regex(/^[a-f0-9]{64}$/),selectionSeed:z.number().int(),imageSha256:z.object({input:z.string().regex(/^[a-f0-9]{64}$/),prediction:z.string().regex(/^[a-f0-9]{64}$/),target:z.string().regex(/^[a-f0-9]{64}$/)}).strict()}).strict().optional()}).strict()).max(100).default([]),coreML:maybe,notes:maybe}).strict().superRefine((run, context) => {
+ const issue = (message: string) => context.addIssue({code:'custom', message});
+ if (run.status === 'completed' && (!run.datasetVersion || !run.splitVersion || !run.checkpoint)) {
+  issue('Completed runs require datasetVersion, splitVersion and checkpoint');
+ }
+ if (run.history.some((point, index) => index > 0 && point.step <= run.history[index - 1].step)) {
+  issue('Loss steps must be strictly increasing');
+ }
+ const steps = new Map(run.checkpoints?.map(checkpoint => [checkpoint.checkpoint, checkpoint.step]));
+ if (run.checkpoints) {
+  const historySteps = new Set(run.history.map(point => point.step));
+  if (!run.checkpoint || !steps.has(run.checkpoint) || steps.size !== run.checkpoints.length
+      || run.checkpoints.some(({epoch, step}, index) => !historySteps.has(step) || (index > 0 &&
+          (epoch <= run.checkpoints![index - 1].epoch || step <= run.checkpoints![index - 1].step)))) {
+   issue('Epoch checkpoints must be unique, ordered, match recorded steps and include the selected checkpoint');
+  }
+  if (run.metrics.some(metric => !steps.has(metric.checkpoint) || metric.datasetVersion !== run.datasetVersion)) {
+   issue('Epoch metrics must match the run dataset and a recorded checkpoint');
+  }
+ }
+ if (run.samples.some(sample => sample.preview && (!sample.provenance || sample.datasetVersion !== run.datasetVersion
+     || sample.provenance.splitVersion !== run.splitVersion || sample.split === 'train'
+     || (run.checkpoints ? steps.get(sample.checkpoint) !== sample.provenance.step : sample.checkpoint !== run.checkpoint)))) {
+  issue('Fixed previews require held-out dataset, split and checkpoint provenance matching the run');
+ }
+});
 export const bundleSchema=z.object({schemaVersion:z.literal(1),architectures:z.array(architectureSchema).max(50).default([]),runs:z.array(runSchema).max(100).default([]),currentVersionId:id.optional()}).strict();
 export type Architecture=z.infer<typeof architectureSchema>;
 export type Layer=z.infer<typeof nodeSchema>;

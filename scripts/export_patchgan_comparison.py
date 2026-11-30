@@ -41,19 +41,20 @@ def architecture_for(parent, loss, arm):
     return architecture
 
 
-def export_samples(directory, output, checkpoint, step, validation_ids):
-    previews = directory / f"validation-{EPOCHS:03d}"
+def export_samples(directory, output, checkpoint, step, validation_ids, *, epoch=None):
+    previews = directory / f"validation-{epoch or EPOCHS:03d}"
     records = json.loads((previews / "previews.json").read_text())
     ids = [record["id"] for record in records]
     if len(ids) != 6 or len(set(ids)) != 6 or not set(ids) <= validation_ids:
-        raise ValueError("Expected six distinct held-out final-epoch previews")
+        raise ValueError("Expected six distinct held-out epoch previews")
     candidate = hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
     samples = []
+    epoch_suffix = f"-epoch-{epoch:02d}" if epoch is not None else ""
     for index, record in enumerate(records):
         name = f"preview-{index:02}.png"
         if record["panels"] != PANELS or record["file"] != name:
             raise ValueError("Invalid triptych order or filename")
-        sample = dict(id="runpod-page-" + hashlib.sha256(ids[index].encode()).hexdigest()[:24],
+        sample = dict(id="runpod-page-" + hashlib.sha256(ids[index].encode()).hexdigest()[:24] + epoch_suffix,
                       datasetVersion=DATASET, split="validation", checkpoint=checkpoint, preview=True)
         hashes = {}
         with Image.open(previews / name) as strip:

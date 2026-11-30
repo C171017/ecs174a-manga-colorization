@@ -135,7 +135,8 @@ export default function TrainingPanel({run, objective}: {run?: Run; objective?: 
  const last = history.at(-1);
  const loss = String(run?.hyperparameters?.loss || objective || '').toLowerCase();
  const labels = /cross[- _]entropy/.test(loss) ? ['Training cross-entropy', 'Validation cross-entropy'] : [
-  /\bl1\b|absolute/.test(loss) ? 'Training L1' : /mse|squared/.test(loss) ? 'Training MSE' : 'Training loss',
+  loss === 'chroma-weighted-l1' ? 'Training chroma-weighted L1' :
+   /\bl1\b|absolute/.test(loss) ? 'Training L1' : /mse|squared/.test(loss) ? 'Training MSE' : 'Training loss',
   /validation MAE/i.test(run?.notes || '') ? 'Validation MAE' : /mse|squared/.test(loss) ? 'Validation MSE' : 'Validation loss',
  ];
  const byEpoch = run?.hyperparameters?.history_axis === 'epoch';
