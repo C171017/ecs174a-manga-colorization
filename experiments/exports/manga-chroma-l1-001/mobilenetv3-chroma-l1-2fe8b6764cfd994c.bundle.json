@@ -1,0 +1,2405 @@
+{
+  "schemaVersion": 1,
+  "architectures": [
+    {
+      "id": "unet-mobilenetv3-large-v1-l1-control-v2",
+      "name": "MobileNetV3 U-Net \u00b7 Plain L1",
+      "createdAt": "2026-11-30T05:26:33.479384Z",
+      "status": "proposed",
+      "description": "MobileNetV3-Large U-Net fine-tuned from the shared archived epoch-4 checkpoint.",
+      "loss": "RGB L1",
+      "nodes": [
+        {
+          "id": "gray",
+          "label": "Grayscale input",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ],
+          "description": "One grayscale value per pixel. Pad the bottom and right edges to a multiple of 32 as needed, then crop the prediction back to the original height and width. Tensor shapes refer to the padded grid.",
+          "position": [
+            -10.5,
+            -5
+          ]
+        },
+        {
+          "id": "repeat",
+          "label": "Repeat grayscale",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "parameters": 0,
+          "description": "Copy the same grayscale value into three channels, then apply the encoder checkpoint\u2019s channel normalization. The full-resolution skip uses the grayscale before normalization.",
+          "position": [
+            -7.8,
+            -5
+          ]
+        },
+        {
+          "id": "enc-2",
+          "label": "Encoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 2. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -7,
+            -3
+          ]
+        },
+        {
+          "id": "enc-4",
+          "label": "Encoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            24
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 4. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -6.2,
+            -1
+          ]
+        },
+        {
+          "id": "enc-8",
+          "label": "Encoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            40
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 8. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -5.4,
+            1
+          ]
+        },
+        {
+          "id": "enc-16",
+          "label": "Encoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            112
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 16. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -4.6,
+            3
+          ]
+        },
+        {
+          "id": "enc-32",
+          "label": "Encoder \u00b7 1/32",
+          "type": "other",
+          "shape": [
+            "H/32",
+            "W/32",
+            960
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 32. This block groups the pretrained layers since the previous tap. Its spatial features go into the bottleneck, without global pooling or classification.",
+          "position": [
+            -3.3,
+            5
+          ]
+        },
+        {
+          "id": "bridge",
+          "label": "Bottleneck",
+          "type": "conv",
+          "shape": [
+            "H/32",
+            "W/32",
+            128
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 960,
+          "bias": true,
+          "description": "A learned 1\u00d71 projection gives both encoders the same 128-channel starting point for the decoder.",
+          "position": [
+            0,
+            5
+          ]
+        },
+        {
+          "id": "dec-16",
+          "label": "Decoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            96
+          ],
+          "parameters": 256448,
+          "description": "Bilinear upsample 128 channels to the skip\u2019s size. Project the 112-channel encoder skip to 64 channels with a biased 1\u00d71 convolution, then join it. The join has 192 channels. Two padded 3\u00d73 convolutions produce 96 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            4.6,
+            3
+          ]
+        },
+        {
+          "id": "dec-8",
+          "label": "Decoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            64
+          ],
+          "parameters": 112160,
+          "description": "Bilinear upsample 96 channels to the skip\u2019s size. Project the 40-channel encoder skip to 32 channels with a biased 1\u00d71 convolution, then join it. The join has 128 channels. Two padded 3\u00d73 convolutions produce 64 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            5.4,
+            1
+          ]
+        },
+        {
+          "id": "dec-4",
+          "label": "Decoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            32
+          ],
+          "parameters": 32784,
+          "description": "Bilinear upsample 64 channels to the skip\u2019s size. Project the 24-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 80 channels. Two padded 3\u00d73 convolutions produce 32 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            6.2,
+            -1
+          ]
+        },
+        {
+          "id": "dec-2",
+          "label": "Decoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "parameters": 9552,
+          "description": "Bilinear upsample 32 channels to the skip\u2019s size. Project the 16-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 48 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7,
+            -3
+          ]
+        },
+        {
+          "id": "dec-1",
+          "label": "Full-size refinement",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 4816,
+          "description": "Bilinear upsample 16 channels to the skip\u2019s size. Join the original one-channel grayscale directly. The join has 17 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7.8,
+            -5
+          ]
+        },
+        {
+          "id": "rgb",
+          "label": "RGB prediction",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 16,
+          "bias": true,
+          "description": "A linear 1\u00d71 convolution predicts R, G, and B for each pixel. Train and score raw predictions; clip only for display.",
+          "position": [
+            10.5,
+            -5
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "gray",
+          "to": "repeat",
+          "kind": "flow"
+        },
+        {
+          "from": "repeat",
+          "to": "enc-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "enc-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "enc-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "enc-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "enc-32",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-32",
+          "to": "bridge",
+          "kind": "flow"
+        },
+        {
+          "from": "bridge",
+          "to": "dec-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "dec-16",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-16",
+          "to": "dec-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "dec-8",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-8",
+          "to": "dec-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "dec-4",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-4",
+          "to": "dec-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "dec-2",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-2",
+          "to": "dec-1",
+          "kind": "flow"
+        },
+        {
+          "from": "gray",
+          "to": "dec-1",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-1",
+          "to": "rgb",
+          "kind": "flow"
+        }
+      ],
+      "source": "Matched MobileNetV3 comparison \u00b7 shared epoch-4 initialization",
+      "parentId": "unet-mobilenetv3-large-v1",
+      "coreML": null
+    },
+    {
+      "id": "unet-mobilenetv3-large-v1-chroma-l1-v1",
+      "name": "MobileNetV3 U-Net \u00b7 Chroma-weighted L1",
+      "createdAt": "2026-11-30T05:26:33.479384Z",
+      "status": "proposed",
+      "description": "MobileNetV3-Large U-Net fine-tuned from the shared archived epoch-4 checkpoint.",
+      "loss": "RGB L1 with 2\u00d7 weight on colorful target pixels",
+      "nodes": [
+        {
+          "id": "gray",
+          "label": "Grayscale input",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ],
+          "description": "One grayscale value per pixel. Pad the bottom and right edges to a multiple of 32 as needed, then crop the prediction back to the original height and width. Tensor shapes refer to the padded grid.",
+          "position": [
+            -10.5,
+            -5
+          ]
+        },
+        {
+          "id": "repeat",
+          "label": "Repeat grayscale",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "parameters": 0,
+          "description": "Copy the same grayscale value into three channels, then apply the encoder checkpoint\u2019s channel normalization. The full-resolution skip uses the grayscale before normalization.",
+          "position": [
+            -7.8,
+            -5
+          ]
+        },
+        {
+          "id": "enc-2",
+          "label": "Encoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 2. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -7,
+            -3
+          ]
+        },
+        {
+          "id": "enc-4",
+          "label": "Encoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            24
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 4. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -6.2,
+            -1
+          ]
+        },
+        {
+          "id": "enc-8",
+          "label": "Encoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            40
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 8. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -5.4,
+            1
+          ]
+        },
+        {
+          "id": "enc-16",
+          "label": "Encoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            112
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 16. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -4.6,
+            3
+          ]
+        },
+        {
+          "id": "enc-32",
+          "label": "Encoder \u00b7 1/32",
+          "type": "other",
+          "shape": [
+            "H/32",
+            "W/32",
+            960
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 32. This block groups the pretrained layers since the previous tap. Its spatial features go into the bottleneck, without global pooling or classification.",
+          "position": [
+            -3.3,
+            5
+          ]
+        },
+        {
+          "id": "bridge",
+          "label": "Bottleneck",
+          "type": "conv",
+          "shape": [
+            "H/32",
+            "W/32",
+            128
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 960,
+          "bias": true,
+          "description": "A learned 1\u00d71 projection gives both encoders the same 128-channel starting point for the decoder.",
+          "position": [
+            0,
+            5
+          ]
+        },
+        {
+          "id": "dec-16",
+          "label": "Decoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            96
+          ],
+          "parameters": 256448,
+          "description": "Bilinear upsample 128 channels to the skip\u2019s size. Project the 112-channel encoder skip to 64 channels with a biased 1\u00d71 convolution, then join it. The join has 192 channels. Two padded 3\u00d73 convolutions produce 96 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            4.6,
+            3
+          ]
+        },
+        {
+          "id": "dec-8",
+          "label": "Decoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            64
+          ],
+          "parameters": 112160,
+          "description": "Bilinear upsample 96 channels to the skip\u2019s size. Project the 40-channel encoder skip to 32 channels with a biased 1\u00d71 convolution, then join it. The join has 128 channels. Two padded 3\u00d73 convolutions produce 64 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            5.4,
+            1
+          ]
+        },
+        {
+          "id": "dec-4",
+          "label": "Decoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            32
+          ],
+          "parameters": 32784,
+          "description": "Bilinear upsample 64 channels to the skip\u2019s size. Project the 24-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 80 channels. Two padded 3\u00d73 convolutions produce 32 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            6.2,
+            -1
+          ]
+        },
+        {
+          "id": "dec-2",
+          "label": "Decoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "parameters": 9552,
+          "description": "Bilinear upsample 32 channels to the skip\u2019s size. Project the 16-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 48 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7,
+            -3
+          ]
+        },
+        {
+          "id": "dec-1",
+          "label": "Full-size refinement",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 4816,
+          "description": "Bilinear upsample 16 channels to the skip\u2019s size. Join the original one-channel grayscale directly. The join has 17 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7.8,
+            -5
+          ]
+        },
+        {
+          "id": "rgb",
+          "label": "RGB prediction",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 16,
+          "bias": true,
+          "description": "A linear 1\u00d71 convolution predicts R, G, and B for each pixel. Train and score raw predictions; clip only for display.",
+          "position": [
+            10.5,
+            -5
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "gray",
+          "to": "repeat",
+          "kind": "flow"
+        },
+        {
+          "from": "repeat",
+          "to": "enc-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "enc-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "enc-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "enc-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "enc-32",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-32",
+          "to": "bridge",
+          "kind": "flow"
+        },
+        {
+          "from": "bridge",
+          "to": "dec-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "dec-16",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-16",
+          "to": "dec-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "dec-8",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-8",
+          "to": "dec-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "dec-4",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-4",
+          "to": "dec-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "dec-2",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-2",
+          "to": "dec-1",
+          "kind": "flow"
+        },
+        {
+          "from": "gray",
+          "to": "dec-1",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-1",
+          "to": "rgb",
+          "kind": "flow"
+        }
+      ],
+      "source": "Matched MobileNetV3 comparison \u00b7 shared epoch-4 initialization",
+      "parentId": "unet-mobilenetv3-large-v1",
+      "coreML": null
+    }
+  ],
+  "runs": [
+    {
+      "id": "unet-mobilenetv3-large-v1-l1-control-v2-b585b262aee5",
+      "runId": "unet-mobilenetv3-large-v1-l1-control-v2-b585b262aee5",
+      "architectureId": "unet-mobilenetv3-large-v1-l1-control-v2",
+      "createdAt": "2026-11-30T05:26:33.479384Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "1024 \u00d7 1024",
+      "hardware": "NVIDIA GeForce RTX 4090",
+      "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8",
+      "checkpoints": [
+        {
+          "epoch": 1,
+          "step": 9255,
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103"
+        },
+        {
+          "epoch": 2,
+          "step": 18510,
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8"
+        },
+        {
+          "epoch": 3,
+          "step": 27765,
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635"
+        },
+        {
+          "epoch": 4,
+          "step": 37020,
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584"
+        },
+        {
+          "epoch": 5,
+          "step": 46275,
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f"
+        }
+      ],
+      "durationSeconds": 1920.9522694631014,
+      "source": "manga-chroma-l1-001 \u00b7 matched MobileNetV3 comparison",
+      "hyperparameters": {
+        "epochs": 5,
+        "batch_size": 1,
+        "precision": "bf16",
+        "loss": "l1",
+        "encoder_lr": 1e-05,
+        "decoder_lr": 0.0001,
+        "colorful_pixel_weight": 1.0,
+        "colorful_pixel_threshold": 0.12549019607843137,
+        "initial_checkpoint_sha256": "040fbb9fe48fd1631e624ef4761491b42dfe8ddec2db5184a4bf40faf7457456",
+        "optimizer_steps": 46275,
+        "completed_epochs": 5,
+        "best_epoch": 2
+      },
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.0347349538243614,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.004365184228755493,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.08123020292679788,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.03130846971779497,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.003802447103200235,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.0697085356765647,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.033283564531323785,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.0042359177346790325,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.07716947819755685,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.032832765039976106,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.0039903036805101905,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.07807801730750204,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.03414410648090774,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.004462114689635385,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.07520752809037048,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f"
+        }
+      ],
+      "history": [
+        {
+          "step": 9255,
+          "train": 0.03720015318375453,
+          "validation": 0.0347349538243614
+        },
+        {
+          "step": 18510,
+          "train": 0.03611448459397158,
+          "validation": 0.03130846971779497
+        },
+        {
+          "step": 27765,
+          "train": 0.03572803998900842,
+          "validation": 0.033283564531323785
+        },
+        {
+          "step": 37020,
+          "train": 0.03519853072292269,
+          "validation": 0.032832765039976106
+        },
+        {
+          "step": 46275,
+          "train": 0.034471932079628925,
+          "validation": 0.03414410648090774
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/000070c8c629a5c7536d847a0f05beec4a734c61ff221746ce7c6c1757ea8d2f.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "000070c8c629a5c7536d847a0f05beec4a734c61ff221746ce7c6c1757ea8d2f",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/9837468037d3ab7d2bb8be3af6eea186cddb97aef4222e200bcfacb70008c181.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "9837468037d3ab7d2bb8be3af6eea186cddb97aef4222e200bcfacb70008c181",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/eb4105ed2b3ed44ca761af76e1d8666e690ef9e55d318f09a39a45da80ea8dcc.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "eb4105ed2b3ed44ca761af76e1d8666e690ef9e55d318f09a39a45da80ea8dcc",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/bff435145d626e2d57ae2c7fa9c0c6c0de51c29b819adf56d5addf3b9d53f09c.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "bff435145d626e2d57ae2c7fa9c0c6c0de51c29b819adf56d5addf3b9d53f09c",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/330d3d3d3c2a8ab5016eb4ff8832a8ba969f7079c46ecdbc129bc5a39f382b4c.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "330d3d3d3c2a8ab5016eb4ff8832a8ba969f7079c46ecdbc129bc5a39f382b4c",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:143bac3168a6a3dfe3d6614625841c14f92d5352aba94c6311bc51dcbdfc1103",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/4a5818d3f9f750bc733533b58d3aacbfc3b69292f598f0054a34ce710468f205.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "4a5818d3f9f750bc733533b58d3aacbfc3b69292f598f0054a34ce710468f205",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/480dfd99afce88f64d34cdede83766f5eca9973e0bd48888868444e74c8d904a.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "480dfd99afce88f64d34cdede83766f5eca9973e0bd48888868444e74c8d904a",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/2b5ebba3178f0c27a8ffd772cd47707fd60078c7493b5fe949198897583e25e2.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "2b5ebba3178f0c27a8ffd772cd47707fd60078c7493b5fe949198897583e25e2",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/7c14b6824bbaa4d58a6cf3a61419f6cb2a26c50a072deba5b328e0200c27347a.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "7c14b6824bbaa4d58a6cf3a61419f6cb2a26c50a072deba5b328e0200c27347a",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/ee5eb04935ca696b2f9662d6c33b49f2980ce207819e9582f342bf0f3df9f33d.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "ee5eb04935ca696b2f9662d6c33b49f2980ce207819e9582f342bf0f3df9f33d",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/ab45ab5210ede7770a9e19d28680ee6d07e8ec76c642fb8cfababe3fc090a4a2.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "ab45ab5210ede7770a9e19d28680ee6d07e8ec76c642fb8cfababe3fc090a4a2",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:b585b262aee516a5d10431ee942b816a4403b9b4fe26df6c8cc9856beadfe3c8",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/1cdb89bc56f20f68e1129f2d7aca497c4d7f89630e9ca5f9a53652f52536f77f.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "1cdb89bc56f20f68e1129f2d7aca497c4d7f89630e9ca5f9a53652f52536f77f",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/7bdecf730d4132e0fe8645b94c5c4ef9147f823d2a84ab7914ab6e2bc969ba18.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "7bdecf730d4132e0fe8645b94c5c4ef9147f823d2a84ab7914ab6e2bc969ba18",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/2d8be69a16438696ddc99ee4c6a3d0ea34b3b0a01847aa98271b5e8bdfa56d50.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "2d8be69a16438696ddc99ee4c6a3d0ea34b3b0a01847aa98271b5e8bdfa56d50",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/6c4488855745c3c479ccb0c15fbe59926d012ccbb7a3f052f2061fe35b26c21c.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "6c4488855745c3c479ccb0c15fbe59926d012ccbb7a3f052f2061fe35b26c21c",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/eac513577fc44f8df18e28a51466ed7adbc06fd1bad491b6d9c4d9c5d56e6408.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "eac513577fc44f8df18e28a51466ed7adbc06fd1bad491b6d9c4d9c5d56e6408",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/386b88556b0705312373ab8fa79346ad736b04f6a69f6026801cae7a6708d4b3.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "386b88556b0705312373ab8fa79346ad736b04f6a69f6026801cae7a6708d4b3",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:20342f84f84f5313046613b625e5cb3ab5347aa6b3fd1b2d4ed9118369c84635",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/254e1063de523ca452a942ba1af6c2d9b2cc016153288fa652b03031a6c79cdc.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "254e1063de523ca452a942ba1af6c2d9b2cc016153288fa652b03031a6c79cdc",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/33eedeaa54ea9ba89e46d3773885b54e91a0295bb7229bf94853761bc12d3074.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "33eedeaa54ea9ba89e46d3773885b54e91a0295bb7229bf94853761bc12d3074",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/b338718393af58c05d63e31611a76d5d0e4b41187186b2b8f18fedc4974e398f.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "b338718393af58c05d63e31611a76d5d0e4b41187186b2b8f18fedc4974e398f",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/dfa8cdd5bad51cdc0af16e2de3506aeba6b726f22d1987e909262b58f6553d1e.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "dfa8cdd5bad51cdc0af16e2de3506aeba6b726f22d1987e909262b58f6553d1e",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/37a136964e857d41f74d624ca091dd41166a0fc7628145c71af3fbdc4343dd65.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "37a136964e857d41f74d624ca091dd41166a0fc7628145c71af3fbdc4343dd65",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/635a53d9ff4bf6d1a4fe862268a57e1b544713a7f05e98cf94f8c797b5a0387a.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "635a53d9ff4bf6d1a4fe862268a57e1b544713a7f05e98cf94f8c797b5a0387a",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:5171f77ce2b3011b3c507bf13c71c5428dc676362379632eac1973f426289584",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/ff050f51fc9f20d8717f26f5b68beecc146f4efc0bb41e1ebab6b1212ea5f131.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "ff050f51fc9f20d8717f26f5b68beecc146f4efc0bb41e1ebab6b1212ea5f131",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/014c7cd471ffddfcbc1c640ea50c73f47b66f3e8578b4413675769636c699a5a.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "014c7cd471ffddfcbc1c640ea50c73f47b66f3e8578b4413675769636c699a5a",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/dd7edc3bb1d925f390fd6d24162078deb883425a86850fc19b197af962655850.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "dd7edc3bb1d925f390fd6d24162078deb883425a86850fc19b197af962655850",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/7a20385e4b5e03a6dec715c7f2da0e6196a295b21485d0c8f57cfb99796a459d.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "7a20385e4b5e03a6dec715c7f2da0e6196a295b21485d0c8f57cfb99796a459d",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/9531235880026ba82f7f1b0041e02093fa833e4283a3566be834c2196b6671df.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "9531235880026ba82f7f1b0041e02093fa833e4283a3566be834c2196b6671df",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/7bcf8ab5c044e9703264d82e74fd8f5acb9248292110509e069155e9549d6160.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "7bcf8ab5c044e9703264d82e74fd8f5acb9248292110509e069155e9549d6160",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:715ae5d6a640657f094e167e6f850881dfb05e45fbf473d8e166cc2c2b519c5f",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/5524ad02a5561e745b8af721956a68f862eaea7d8e7c756a419830b776fc1521.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "5524ad02a5561e745b8af721956a68f862eaea7d8e7c756a419830b776fc1521",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        }
+      ],
+      "notes": "Epoch-averaged training objective and validation MAE. Both arms use the same six preview pages in each epoch."
+    },
+    {
+      "id": "unet-mobilenetv3-large-v1-chroma-l1-v1-85417d9fcfa5",
+      "runId": "unet-mobilenetv3-large-v1-chroma-l1-v1-85417d9fcfa5",
+      "architectureId": "unet-mobilenetv3-large-v1-chroma-l1-v1",
+      "createdAt": "2026-11-30T05:26:33.479384Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "1024 \u00d7 1024",
+      "hardware": "NVIDIA GeForce RTX 4090",
+      "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185",
+      "checkpoints": [
+        {
+          "epoch": 1,
+          "step": 9255,
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13"
+        },
+        {
+          "epoch": 2,
+          "step": 18510,
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185"
+        },
+        {
+          "epoch": 3,
+          "step": 27765,
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950"
+        },
+        {
+          "epoch": 4,
+          "step": 37020,
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f"
+        },
+        {
+          "epoch": 5,
+          "step": 46275,
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b"
+        }
+      ],
+      "durationSeconds": 1953.633869616082,
+      "source": "manga-chroma-l1-001 \u00b7 matched MobileNetV3 comparison",
+      "hyperparameters": {
+        "epochs": 5,
+        "batch_size": 1,
+        "precision": "bf16",
+        "loss": "chroma-weighted-l1",
+        "encoder_lr": 1e-05,
+        "decoder_lr": 0.0001,
+        "colorful_pixel_weight": 2.0,
+        "colorful_pixel_threshold": 0.12549019607843137,
+        "initial_checkpoint_sha256": "040fbb9fe48fd1631e624ef4761491b42dfe8ddec2db5184a4bf40faf7457456",
+        "optimizer_steps": 46275,
+        "completed_epochs": 5,
+        "best_epoch": 2
+      },
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.0364816670967304,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.004762931105057503,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.0826649659715227,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.03240136286712002,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.003990699246037298,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.06863284245282539,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.03489547319727088,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.004515657600593184,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.07546835498087441,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.03397773313279016,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.004278942536913892,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.07735822205620592,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f"
+        },
+        {
+          "name": "Validation MAE",
+          "value": 0.035629751715914176,
+          "split": "validation",
+          "definition": "Mean absolute RGB error. Pixel-weighted RGB over 1,769 validation pages. Targets in [0,1]; predictions unclipped. BF16 forward, float32 error, float64 sums.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.004787596509605071,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.07408535950992648,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b"
+        }
+      ],
+      "history": [
+        {
+          "step": 9255,
+          "train": 0.04785043545344544,
+          "validation": 0.0364816670967304
+        },
+        {
+          "step": 18510,
+          "train": 0.046511444805727324,
+          "validation": 0.03240136286712002
+        },
+        {
+          "step": 27765,
+          "train": 0.04558720251053234,
+          "validation": 0.03489547319727088
+        },
+        {
+          "step": 37020,
+          "train": 0.044734164287357804,
+          "validation": 0.03397773313279016
+        },
+        {
+          "step": 46275,
+          "train": 0.04390997866237549,
+          "validation": 0.035629751715914176
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/446ed6bd2db03107d7f54a7c5c031f673269cbd533aeb03acbcd68a465d8ec60.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "446ed6bd2db03107d7f54a7c5c031f673269cbd533aeb03acbcd68a465d8ec60",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/a71a286664c7ef63a4211bf0e434a9a013656db35ad5a55d971315c76547ef81.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "a71a286664c7ef63a4211bf0e434a9a013656db35ad5a55d971315c76547ef81",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/eb2d18c299d48a29518a52993238bb20344c08343564672cff0cb81a3b9871b9.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "eb2d18c299d48a29518a52993238bb20344c08343564672cff0cb81a3b9871b9",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/aa31bfe6a45e8691d63c92f01d1b064b3a8d60949df7c86ed1b2ea1baa0dd682.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "aa31bfe6a45e8691d63c92f01d1b064b3a8d60949df7c86ed1b2ea1baa0dd682",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/e7e6229276b58cb0e2412191244aacfd1329adb68a395ce38dd4b2687c8cab41.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "e7e6229276b58cb0e2412191244aacfd1329adb68a395ce38dd4b2687c8cab41",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-01",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d2c43c943e0d96b2381d4616a0dda97427c67d8e88cfc755baf68e44858b8d13",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/82551464cabb5c20d69661e7f0c1295a7ef08327f619dfa6606e24be27e2bc05.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 9255,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "82551464cabb5c20d69661e7f0c1295a7ef08327f619dfa6606e24be27e2bc05",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/0dc5df99d3096b57e7f226331d35e237818a4913d11cc65d531b71ff6cfd3915.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "0dc5df99d3096b57e7f226331d35e237818a4913d11cc65d531b71ff6cfd3915",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/31aca5ac2a79374c07987ce4e90ce66553328a5a6f6a387faa102caa9249fb4b.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "31aca5ac2a79374c07987ce4e90ce66553328a5a6f6a387faa102caa9249fb4b",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/89da638598d82b1d6fff787fe8cd73f8e218f624b8311d3964c81d762f043f5f.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "89da638598d82b1d6fff787fe8cd73f8e218f624b8311d3964c81d762f043f5f",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/f32aad39d5f89a10d1718e70fa082441c04a26bb68215128cc12e5524796761c.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "f32aad39d5f89a10d1718e70fa082441c04a26bb68215128cc12e5524796761c",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/b356ed7e67f92f6020c5719f265439bd41d50667518b15b2779665ac0c92fccd.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "b356ed7e67f92f6020c5719f265439bd41d50667518b15b2779665ac0c92fccd",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-02",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:85417d9fcfa55ded85dea508a45b42a58ebad314e59a8426a064624f70ccd185",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/d9c616d2b43856813a0a22dc843c279694e98136f7cf2cc55e1336fd0e0b9b4c.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 18510,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "d9c616d2b43856813a0a22dc843c279694e98136f7cf2cc55e1336fd0e0b9b4c",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/55d46279b0d21b6833c535c498c8efd4bcca45813875cd290dd3bfc78ed3bc17.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "55d46279b0d21b6833c535c498c8efd4bcca45813875cd290dd3bfc78ed3bc17",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/11fa1a8d5dc3a4c02401bff08318e253cd2ead7602b605423078e24fad0ab356.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "11fa1a8d5dc3a4c02401bff08318e253cd2ead7602b605423078e24fad0ab356",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/f003279a0c5724e24013a027f494f80aca5f76040c47e01374158d2fc19c4677.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "f003279a0c5724e24013a027f494f80aca5f76040c47e01374158d2fc19c4677",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/d84c889e8179b3b84509bd2ec51f9f4bf96fc354c60bab0feb57de274cf0c4ee.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "d84c889e8179b3b84509bd2ec51f9f4bf96fc354c60bab0feb57de274cf0c4ee",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/5cc5f1ffb25ecf748a7d6aa8b0aa44a2dd279aa95dc0dcdb166a69ff23639149.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "5cc5f1ffb25ecf748a7d6aa8b0aa44a2dd279aa95dc0dcdb166a69ff23639149",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-03",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:65c50c1dfefaa6139a3789bfe0e551c92bf25f24e0948950ca2058a2e8ebf950",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/b2c31f10a5d2a9e5222aa6dd2d6fb43032d609db13c552e09f576212c053780c.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 27765,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "b2c31f10a5d2a9e5222aa6dd2d6fb43032d609db13c552e09f576212c053780c",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/f01e39f4ab3bab674442883aa20aa9121e1110bbd55c9728aa743b3edcfe58df.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "f01e39f4ab3bab674442883aa20aa9121e1110bbd55c9728aa743b3edcfe58df",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/cc4d3c94d71a4e4f1a6ded50e3f5a719bf45d604c4e9334942546c1ab9cab557.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "cc4d3c94d71a4e4f1a6ded50e3f5a719bf45d604c4e9334942546c1ab9cab557",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/7cd08b0f1295754b53315929dabadfc5f8603f85ae358bc47c732a3408626e69.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "7cd08b0f1295754b53315929dabadfc5f8603f85ae358bc47c732a3408626e69",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/37cf69867e30fd683fc54208a590163db07d9bd8678eca7afba55511e1b86ab9.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "37cf69867e30fd683fc54208a590163db07d9bd8678eca7afba55511e1b86ab9",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/09c6ab6342b531615d70cb7072ab45418ec4375deca08f61ed4e643dcd686cf5.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "09c6ab6342b531615d70cb7072ab45418ec4375deca08f61ed4e643dcd686cf5",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-04",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:846f8758fe1f03f4e5592f9480d6512d6e552da90f13e6ff077e932a63c0e28f",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/f106c494bb2af5c812e83cee9e53f37655f2923b6f61c5a7973b04eabffe6ee0.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 37020,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "f106c494bb2af5c812e83cee9e53f37655f2923b6f61c5a7973b04eabffe6ee0",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/579a075fc042932f679d44a6cfa81f4ebfee256af1f215d48fdf4bcd814da98d.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "579a075fc042932f679d44a6cfa81f4ebfee256af1f215d48fdf4bcd814da98d",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/4c42f34cfced5bfbc59ea8da4b107dbdb603c59656da8d3d88c5a08583f4597d.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "4c42f34cfced5bfbc59ea8da4b107dbdb603c59656da8d3d88c5a08583f4597d",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/27a64c91e7baaa1a4c03c6f0089336ffcdcf10778375319e23138eadeefb860d.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "27a64c91e7baaa1a4c03c6f0089336ffcdcf10778375319e23138eadeefb860d",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/1069708a5ede9a0c97956742ac3da992f9bb82868cb8eb91ca328a23b186b17f.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "1069708a5ede9a0c97956742ac3da992f9bb82868cb8eb91ca328a23b186b17f",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/85a60c94519f69ba389d2de2e87d7a2fa57c6cd921d9babe3519c9b7972d861c.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "85a60c94519f69ba389d2de2e87d7a2fa57c6cd921d9babe3519c9b7972d861c",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a-epoch-05",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:ba63f79152df10d0518c1baa9dfeb9d25672ca3bf773f1519ae2cb0833e0635b",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/8eb6c99d5db9eb34c988ce7351ee948fb3d3f4fcf60dd770d6484444f9e6034c.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "8eb6c99d5db9eb34c988ce7351ee948fb3d3f4fcf60dd770d6484444f9e6034c",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        }
+      ],
+      "notes": "Epoch-averaged training objective and validation MAE. Both arms use the same six preview pages in each epoch."
+    }
+  ]
+}
