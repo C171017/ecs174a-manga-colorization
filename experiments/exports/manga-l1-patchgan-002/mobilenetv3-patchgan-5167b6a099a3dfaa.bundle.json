@@ -1,0 +1,1125 @@
+{
+  "schemaVersion": 1,
+  "architectures": [
+    {
+      "id": "unet-mobilenetv3-large-v1-l1-ft-v1",
+      "name": "MobileNetV3 U-Net \u00b7 L1 fine-tune",
+      "createdAt": "2026-11-12T00:00:00.000Z",
+      "status": "implemented",
+      "description": "MobileNetV3-Large U-Net fine-tuned from the archived generator checkpoint.",
+      "loss": "l1",
+      "nodes": [
+        {
+          "id": "gray",
+          "label": "Grayscale input",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ],
+          "description": "One grayscale value per pixel. Pad the bottom and right edges to a multiple of 32 as needed, then crop the prediction back to the original height and width. Tensor shapes refer to the padded grid.",
+          "position": [
+            -10.5,
+            -5
+          ]
+        },
+        {
+          "id": "repeat",
+          "label": "Repeat grayscale",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "parameters": 0,
+          "description": "Copy the same grayscale value into three channels, then apply the encoder checkpoint\u2019s channel normalization. The full-resolution skip uses the grayscale before normalization.",
+          "position": [
+            -7.8,
+            -5
+          ]
+        },
+        {
+          "id": "enc-2",
+          "label": "Encoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 2. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -7,
+            -3
+          ]
+        },
+        {
+          "id": "enc-4",
+          "label": "Encoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            24
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 4. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -6.2,
+            -1
+          ]
+        },
+        {
+          "id": "enc-8",
+          "label": "Encoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            40
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 8. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -5.4,
+            1
+          ]
+        },
+        {
+          "id": "enc-16",
+          "label": "Encoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            112
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 16. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -4.6,
+            3
+          ]
+        },
+        {
+          "id": "enc-32",
+          "label": "Encoder \u00b7 1/32",
+          "type": "other",
+          "shape": [
+            "H/32",
+            "W/32",
+            960
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 32. This block groups the pretrained layers since the previous tap. Its spatial features go into the bottleneck, without global pooling or classification.",
+          "position": [
+            -3.3,
+            5
+          ]
+        },
+        {
+          "id": "bridge",
+          "label": "Bottleneck",
+          "type": "conv",
+          "shape": [
+            "H/32",
+            "W/32",
+            128
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 960,
+          "bias": true,
+          "description": "A learned 1\u00d71 projection gives both encoders the same 128-channel starting point for the decoder.",
+          "position": [
+            0,
+            5
+          ]
+        },
+        {
+          "id": "dec-16",
+          "label": "Decoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            96
+          ],
+          "parameters": 256448,
+          "description": "Bilinear upsample 128 channels to the skip\u2019s size. Project the 112-channel encoder skip to 64 channels with a biased 1\u00d71 convolution, then join it. The join has 192 channels. Two padded 3\u00d73 convolutions produce 96 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            4.6,
+            3
+          ]
+        },
+        {
+          "id": "dec-8",
+          "label": "Decoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            64
+          ],
+          "parameters": 112160,
+          "description": "Bilinear upsample 96 channels to the skip\u2019s size. Project the 40-channel encoder skip to 32 channels with a biased 1\u00d71 convolution, then join it. The join has 128 channels. Two padded 3\u00d73 convolutions produce 64 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            5.4,
+            1
+          ]
+        },
+        {
+          "id": "dec-4",
+          "label": "Decoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            32
+          ],
+          "parameters": 32784,
+          "description": "Bilinear upsample 64 channels to the skip\u2019s size. Project the 24-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 80 channels. Two padded 3\u00d73 convolutions produce 32 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            6.2,
+            -1
+          ]
+        },
+        {
+          "id": "dec-2",
+          "label": "Decoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "parameters": 9552,
+          "description": "Bilinear upsample 32 channels to the skip\u2019s size. Project the 16-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 48 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7,
+            -3
+          ]
+        },
+        {
+          "id": "dec-1",
+          "label": "Full-size refinement",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 4816,
+          "description": "Bilinear upsample 16 channels to the skip\u2019s size. Join the original one-channel grayscale directly. The join has 17 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7.8,
+            -5
+          ]
+        },
+        {
+          "id": "rgb",
+          "label": "RGB prediction",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 16,
+          "bias": true,
+          "description": "A linear 1\u00d71 convolution predicts R, G, and B for each pixel. Train and score raw predictions; clip only for display.",
+          "position": [
+            10.5,
+            -5
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "gray",
+          "to": "repeat",
+          "kind": "flow"
+        },
+        {
+          "from": "repeat",
+          "to": "enc-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "enc-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "enc-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "enc-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "enc-32",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-32",
+          "to": "bridge",
+          "kind": "flow"
+        },
+        {
+          "from": "bridge",
+          "to": "dec-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "dec-16",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-16",
+          "to": "dec-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "dec-8",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-8",
+          "to": "dec-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "dec-4",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-4",
+          "to": "dec-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "dec-2",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-2",
+          "to": "dec-1",
+          "kind": "flow"
+        },
+        {
+          "from": "gray",
+          "to": "dec-1",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-1",
+          "to": "rgb",
+          "kind": "flow"
+        }
+      ],
+      "source": "Paired MobileNetV3 experiment; archived epoch-4 generator initialization",
+      "parentId": "unet-mobilenetv3-large-v1",
+      "coreML": null
+    },
+    {
+      "id": "unet-mobilenetv3-large-v1-patchgan-v1",
+      "name": "MobileNetV3 U-Net \u00b7 L1 + PatchGAN",
+      "createdAt": "2026-11-12T00:00:00.000Z",
+      "status": "implemented",
+      "description": "MobileNetV3-Large U-Net fine-tuned from the archived generator checkpoint.",
+      "loss": "l1+patchgan",
+      "nodes": [
+        {
+          "id": "gray",
+          "label": "Grayscale input",
+          "type": "input",
+          "shape": [
+            "H",
+            "W",
+            1
+          ],
+          "description": "One grayscale value per pixel. Pad the bottom and right edges to a multiple of 32 as needed, then crop the prediction back to the original height and width. Tensor shapes refer to the padded grid.",
+          "position": [
+            -10.5,
+            -5
+          ]
+        },
+        {
+          "id": "repeat",
+          "label": "Repeat grayscale",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "parameters": 0,
+          "description": "Copy the same grayscale value into three channels, then apply the encoder checkpoint\u2019s channel normalization. The full-resolution skip uses the grayscale before normalization.",
+          "position": [
+            -7.8,
+            -5
+          ]
+        },
+        {
+          "id": "enc-2",
+          "label": "Encoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 2. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -7,
+            -3
+          ]
+        },
+        {
+          "id": "enc-4",
+          "label": "Encoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            24
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 4. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -6.2,
+            -1
+          ]
+        },
+        {
+          "id": "enc-8",
+          "label": "Encoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            40
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 8. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -5.4,
+            1
+          ]
+        },
+        {
+          "id": "enc-16",
+          "label": "Encoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            112
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 16. This block groups the pretrained layers since the previous tap. Its features also feed the decoder at the same resolution.",
+          "position": [
+            -4.6,
+            3
+          ]
+        },
+        {
+          "id": "enc-32",
+          "label": "Encoder \u00b7 1/32",
+          "type": "other",
+          "shape": [
+            "H/32",
+            "W/32",
+            960
+          ],
+          "description": "MobileNetV3-Large feature tap at stride 32. This block groups the pretrained layers since the previous tap. Its spatial features go into the bottleneck, without global pooling or classification.",
+          "position": [
+            -3.3,
+            5
+          ]
+        },
+        {
+          "id": "bridge",
+          "label": "Bottleneck",
+          "type": "conv",
+          "shape": [
+            "H/32",
+            "W/32",
+            128
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 960,
+          "bias": true,
+          "description": "A learned 1\u00d71 projection gives both encoders the same 128-channel starting point for the decoder.",
+          "position": [
+            0,
+            5
+          ]
+        },
+        {
+          "id": "dec-16",
+          "label": "Decoder \u00b7 1/16",
+          "type": "other",
+          "shape": [
+            "H/16",
+            "W/16",
+            96
+          ],
+          "parameters": 256448,
+          "description": "Bilinear upsample 128 channels to the skip\u2019s size. Project the 112-channel encoder skip to 64 channels with a biased 1\u00d71 convolution, then join it. The join has 192 channels. Two padded 3\u00d73 convolutions produce 96 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            4.6,
+            3
+          ]
+        },
+        {
+          "id": "dec-8",
+          "label": "Decoder \u00b7 1/8",
+          "type": "other",
+          "shape": [
+            "H/8",
+            "W/8",
+            64
+          ],
+          "parameters": 112160,
+          "description": "Bilinear upsample 96 channels to the skip\u2019s size. Project the 40-channel encoder skip to 32 channels with a biased 1\u00d71 convolution, then join it. The join has 128 channels. Two padded 3\u00d73 convolutions produce 64 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            5.4,
+            1
+          ]
+        },
+        {
+          "id": "dec-4",
+          "label": "Decoder \u00b7 1/4",
+          "type": "other",
+          "shape": [
+            "H/4",
+            "W/4",
+            32
+          ],
+          "parameters": 32784,
+          "description": "Bilinear upsample 64 channels to the skip\u2019s size. Project the 24-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 80 channels. Two padded 3\u00d73 convolutions produce 32 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            6.2,
+            -1
+          ]
+        },
+        {
+          "id": "dec-2",
+          "label": "Decoder \u00b7 1/2",
+          "type": "other",
+          "shape": [
+            "H/2",
+            "W/2",
+            16
+          ],
+          "parameters": 9552,
+          "description": "Bilinear upsample 32 channels to the skip\u2019s size. Project the 16-channel encoder skip to 16 channels with a biased 1\u00d71 convolution, then join it. The join has 48 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7,
+            -3
+          ]
+        },
+        {
+          "id": "dec-1",
+          "label": "Full-size refinement",
+          "type": "other",
+          "shape": [
+            "H",
+            "W",
+            16
+          ],
+          "parameters": 4816,
+          "description": "Bilinear upsample 16 channels to the skip\u2019s size. Join the original one-channel grayscale directly. The join has 17 channels. Two padded 3\u00d73 convolutions produce 16 channels, each followed by 8-group normalization and ReLU.",
+          "position": [
+            7.8,
+            -5
+          ]
+        },
+        {
+          "id": "rgb",
+          "label": "RGB prediction",
+          "type": "conv",
+          "shape": [
+            "H",
+            "W",
+            3
+          ],
+          "kernel": 1,
+          "stride": 1,
+          "padding": 0,
+          "inChannels": 16,
+          "bias": true,
+          "description": "A linear 1\u00d71 convolution predicts R, G, and B for each pixel. Train and score raw predictions; clip only for display.",
+          "position": [
+            10.5,
+            -5
+          ]
+        },
+        {
+          "id": "patchgan",
+          "label": "PatchGAN \u00b7 training only",
+          "type": "output",
+          "shape": [
+            "floor(H/8)\u22122",
+            "floor(W/8)\u22122",
+            1
+          ],
+          "position": [
+            6,
+            -7.5
+          ],
+          "parameters": 695201,
+          "description": "Scores grayscale and RGB pairs with a 70\u00d770 convolutional receptive field. Used only during training."
+        }
+      ],
+      "edges": [
+        {
+          "from": "gray",
+          "to": "repeat",
+          "kind": "flow"
+        },
+        {
+          "from": "repeat",
+          "to": "enc-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "enc-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "enc-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "enc-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "enc-32",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-32",
+          "to": "bridge",
+          "kind": "flow"
+        },
+        {
+          "from": "bridge",
+          "to": "dec-16",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-16",
+          "to": "dec-16",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-16",
+          "to": "dec-8",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-8",
+          "to": "dec-8",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-8",
+          "to": "dec-4",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-4",
+          "to": "dec-4",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-4",
+          "to": "dec-2",
+          "kind": "flow"
+        },
+        {
+          "from": "enc-2",
+          "to": "dec-2",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-2",
+          "to": "dec-1",
+          "kind": "flow"
+        },
+        {
+          "from": "gray",
+          "to": "dec-1",
+          "kind": "skip"
+        },
+        {
+          "from": "dec-1",
+          "to": "rgb",
+          "kind": "flow"
+        },
+        {
+          "from": "gray",
+          "to": "patchgan",
+          "kind": "skip"
+        },
+        {
+          "from": "rgb",
+          "to": "patchgan",
+          "kind": "flow"
+        }
+      ],
+      "source": "Paired MobileNetV3 experiment; archived epoch-4 generator initialization",
+      "parentId": "unet-mobilenetv3-large-v1",
+      "coreML": null
+    }
+  ],
+  "runs": [
+    {
+      "id": "unet-mobilenetv3-large-v1-l1-ft-v1-d448c49f7533",
+      "runId": "unet-mobilenetv3-large-v1-l1-ft-v1-d448c49f7533",
+      "architectureId": "unet-mobilenetv3-large-v1-l1-ft-v1",
+      "createdAt": "2026-11-29T23:12:01.025525Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "1024 \u00d7 1024",
+      "hardware": "NVIDIA GeForce RTX 3080 Ti",
+      "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0",
+      "durationSeconds": 2528.9983166230377,
+      "source": "Matched MobileNetV3 fine-tune comparison",
+      "hyperparameters": {
+        "epochs": 5,
+        "batch_size": 1,
+        "precision": "bf16",
+        "loss": "l1",
+        "encoder_lr": 1e-05,
+        "decoder_lr": 0.0001,
+        "adversarial_weight": 0,
+        "discriminator_lr": null,
+        "initial_checkpoint_sha256": "040fbb9fe48fd1631e624ef4761491b42dfe8ddec2db5184a4bf40faf7457456",
+        "optimizer_steps": 46275
+      },
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.033716615056337426,
+          "split": "validation",
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.004440921457471796,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.07498813981098656,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0"
+        }
+      ],
+      "history": [
+        {
+          "step": 9255,
+          "train": 0.03719614693728441,
+          "validation": 0.03477411492372785
+        },
+        {
+          "step": 18510,
+          "train": 0.03608869661054781,
+          "validation": 0.03178799818249367
+        },
+        {
+          "step": 27765,
+          "train": 0.0357279655488378,
+          "validation": 0.03359771026757135
+        },
+        {
+          "step": 37020,
+          "train": 0.035169416878056456,
+          "validation": 0.03269442274743464
+        },
+        {
+          "step": 46275,
+          "train": 0.034376462944720375,
+          "validation": 0.033716615056337426
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/e0a4703be750e5018e3e36525ebbe1ba1fa0a0fce79862a8aafc8fa5493b25ee.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "e0a4703be750e5018e3e36525ebbe1ba1fa0a0fce79862a8aafc8fa5493b25ee",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/beb9fc19d82370e050ae56d2605daacd2cb4941766b6e2a0ff9ea5432bf8d52f.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "beb9fc19d82370e050ae56d2605daacd2cb4941766b6e2a0ff9ea5432bf8d52f",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/5c004b019d518b374744c8002a93343579791e5d6117813f155565881e517d39.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "5c004b019d518b374744c8002a93343579791e5d6117813f155565881e517d39",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/25db55e7ca5b64e775c7e391337ddace7fb6f354de151ad1ada11af32ae3d44f.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "25db55e7ca5b64e775c7e391337ddace7fb6f354de151ad1ada11af32ae3d44f",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/7af615727d43b032db8144a639415db53d8c75857aedeb675ebbd5a8b26ed15c.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "7af615727d43b032db8144a639415db53d8c75857aedeb675ebbd5a8b26ed15c",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:d448c49f7533d27cad9f079d570b26d875470c8593dc6ac3571c6413918e31a0",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/a7b1dd293fb78c3eadc76595c80973a0257c3844432c398b0b2453327b3010da.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "a7b1dd293fb78c3eadc76595c80973a0257c3844432c398b0b2453327b3010da",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        }
+      ],
+      "notes": "Final fixed-budget checkpoint. Both curves show RGB L1 / MAE. Previews use the same six validation pages."
+    },
+    {
+      "id": "unet-mobilenetv3-large-v1-patchgan-v1-6265b7e8a7c6",
+      "runId": "unet-mobilenetv3-large-v1-patchgan-v1-6265b7e8a7c6",
+      "architectureId": "unet-mobilenetv3-large-v1-patchgan-v1",
+      "createdAt": "2026-11-29T23:12:01.025525Z",
+      "status": "completed",
+      "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+      "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+      "seed": 42,
+      "imageSize": "1024 \u00d7 1024",
+      "hardware": "NVIDIA GeForce RTX 3080 Ti",
+      "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161",
+      "durationSeconds": 3246.061798464041,
+      "source": "Matched MobileNetV3 fine-tune comparison",
+      "hyperparameters": {
+        "epochs": 5,
+        "batch_size": 1,
+        "precision": "bf16",
+        "loss": "l1+patchgan",
+        "encoder_lr": 1e-05,
+        "decoder_lr": 0.0001,
+        "adversarial_weight": 0.01,
+        "discriminator_lr": 0.0002,
+        "initial_checkpoint_sha256": "040fbb9fe48fd1631e624ef4761491b42dfe8ddec2db5184a4bf40faf7457456",
+        "optimizer_steps": 46275
+      },
+      "metrics": [
+        {
+          "name": "Validation MAE",
+          "value": 0.04805937650839847,
+          "split": "validation",
+          "definition": "Recorded full-validation pixel-weighted RGB error over 1769 images; target range [0,1], predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161"
+        },
+        {
+          "name": "Validation MSE",
+          "value": 0.006900140308241052,
+          "split": "validation",
+          "definition": "Pixel-weighted squared RGB error, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161"
+        },
+        {
+          "name": "Validation MAE on colorful pixels",
+          "value": 0.08540926732659113,
+          "split": "validation",
+          "definition": "RGB MAE where the target channel range is at least 32/255, predictions unclipped.",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161"
+        }
+      ],
+      "history": [
+        {
+          "step": 9255,
+          "train": 0.04536475167885978,
+          "validation": 0.05004932141639998
+        },
+        {
+          "step": 18510,
+          "train": 0.046350271472489026,
+          "validation": 0.046854874737220754
+        },
+        {
+          "step": 27765,
+          "train": 0.048225196276004974,
+          "validation": 0.045229313419316276
+        },
+        {
+          "step": 37020,
+          "train": 0.04895778448536775,
+          "validation": 0.04262598923744356
+        },
+        {
+          "step": 46275,
+          "train": 0.05014700532072238,
+          "validation": 0.04805937650839847
+        }
+      ],
+      "samples": [
+        {
+          "id": "runpod-page-6bd9df3d600106c62ec98ee7",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161",
+          "preview": true,
+          "input": "assets/aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f.jpg",
+          "prediction": "assets/091f5f1d4e724a4f6cddcadb7a56353c8c644fcffb44481d60a32fd5bb2b82a1.jpg",
+          "target": "assets/5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:70",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "aacf7e037bc2dc5dc9dd3fca886e9120cf47ed2b87b1cdef1c440c7e750da41f",
+              "prediction": "091f5f1d4e724a4f6cddcadb7a56353c8c644fcffb44481d60a32fd5bb2b82a1",
+              "target": "5dae09c9b59a3c314189b2f3ccfcd2f4f6dd804bafb07f97c430329fb9e3b0fb"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-464bcdf0bf0da1b636cc5842",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161",
+          "preview": true,
+          "input": "assets/ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1.jpg",
+          "prediction": "assets/66b4ea998b7e6d626649a80c40a08e9cd463d41fcdc91421993ace65c63e2b2f.jpg",
+          "target": "assets/74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:0",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "ac24be25388e3608ded4d281b774668a2e8a5f26f615a07ae0fbf0a43c69ddf1",
+              "prediction": "66b4ea998b7e6d626649a80c40a08e9cd463d41fcdc91421993ace65c63e2b2f",
+              "target": "74a8a76ad56ba09a81a64a287e27add823ec9b95de45f6be26560e34bde5fd28"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-6c72cfec460ec6c604a9868d",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161",
+          "preview": true,
+          "input": "assets/64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d.jpg",
+          "prediction": "assets/c66eb6d7a46849a06b60ded1f7d6df935546f78c7a6e8925329c4bb27eb5d379.jpg",
+          "target": "assets/a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:71",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "64633aa2ef415a2880a7410de31e374477c9b7cb18db861c3c1c69e0366f991d",
+              "prediction": "c66eb6d7a46849a06b60ded1f7d6df935546f78c7a6e8925329c4bb27eb5d379",
+              "target": "a02266cda55c90534b7fc7c9ac1e28823405772a7b6dcc95c74106d91c7b7e0a"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-8b5d049b2345616c8b7c3296",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161",
+          "preview": true,
+          "input": "assets/46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a.jpg",
+          "prediction": "assets/5ff2434235d0a587e1d65431210434f76c2881306bb940d4d860d9836f7316ed.jpg",
+          "target": "assets/ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:1",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "46e53c189b3a1f7b314e59a8b830dec859746492bd906a9bcd0df29359b0ae4a",
+              "prediction": "5ff2434235d0a587e1d65431210434f76c2881306bb940d4d860d9836f7316ed",
+              "target": "ec7a72ca4ecc418bcf10b85b95bb1087ba3537929934744c5c48fa05ffa814a5"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-5e7e9125a63dd1b9a1561541",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161",
+          "preview": true,
+          "input": "assets/c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815.jpg",
+          "prediction": "assets/4eab6fac244ad40a93d9c5a286079a0d2413c722ca8e2d32afa5c7238f3dead6.jpg",
+          "target": "assets/887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:1:72",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "c20fa8bb918093ab38e45b26e861bfdc1dee513ac1b8f4c247a8a85106131815",
+              "prediction": "4eab6fac244ad40a93d9c5a286079a0d2413c722ca8e2d32afa5c7238f3dead6",
+              "target": "887f16d4e8a007b337f9800c775f8f2f8514bfb1438634e73316e71abb4da916"
+            }
+          }
+        },
+        {
+          "id": "runpod-page-f15776e47a35c68447e4610a",
+          "datasetVersion": "MichaelP84/manga-colorization-dataset@a4f5be088cc1c47460f0bc07cafe8328e4ac8897",
+          "split": "validation",
+          "checkpoint": "sha256:6265b7e8a7c6e8df279c922e463d67b5c2fbb0681bad72cdeb122f5dadd8d161",
+          "preview": true,
+          "input": "assets/413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e.jpg",
+          "prediction": "assets/43a0d56e64811650c2e084bbf5b518211e2279a4d2642119065118392b1ee79e.jpg",
+          "target": "assets/8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a.jpg",
+          "provenance": {
+            "sourcePairId": "data/train-00036-of-00043.parquet:2:2",
+            "step": 46275,
+            "splitVersion": "sha256:9f9148a5c64b0e2131a04595e592bd8f0def8868cbbc9ec273912553e7eea7be",
+            "candidateDigest": "834abea9487c6f046175bdf31d55f3a0b3bf3b5be2f5c7a192dc56496aeeeb35",
+            "selectionSeed": 42,
+            "imageSha256": {
+              "input": "413eb5c3a3fd4b2dc3ca5d63d3585e36bb1792f424eb6d63e4fefaee7f1d023e",
+              "prediction": "43a0d56e64811650c2e084bbf5b518211e2279a4d2642119065118392b1ee79e",
+              "target": "8c9d2643f1df9bcd5123ac1d1df0228e0330bcd021955f3af173142b9c47943a"
+            }
+          }
+        }
+      ],
+      "notes": "Final fixed-budget checkpoint. Both curves show RGB L1 / MAE. Previews use the same six validation pages."
+    }
+  ]
+}
