@@ -119,7 +119,8 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  function draw(){ctx.clearRect(0,0,width,height);hits=[];
 
  const faces:{p:V[];color:string;d:number;active:boolean}[]=[];
- nodes.forEach(n=>{const verts=vertices(n);const active=live?activeNode(nodes.indexOf(n)):selection.current===n.id;boxFaces.forEach((f,i)=>{const p=f.map(v=>verts[v]);faces.push({p,color:n.color+(i===0?'b5':i===4?'dd':'66'),d:p.reduce((s,v)=>s+project(v).d,0)/4,active});});const center=project([n.x*spread,n.y,n.z]),corners=verts.map(project);hits.push({id:n.id,x:center.x,y:center.y,faces:boxFaces.map(face=>face.map(i=>corners[i])),labelY:Math.max(...corners.map(c=>c.y))+14});});
+ const labelGap=multiscale&&width<490?10:14;
+ nodes.forEach(n=>{const verts=vertices(n);const active=live?activeNode(nodes.indexOf(n)):selection.current===n.id;boxFaces.forEach((f,i)=>{const p=f.map(v=>verts[v]);faces.push({p,color:n.color+(i===0?'b5':i===4?'dd':'66'),d:p.reduce((s,v)=>s+project(v).d,0)/4,active});});const center=project([n.x*spread,n.y,n.z]),corners=verts.map(project);hits.push({id:n.id,x:center.x,y:center.y,faces:boxFaces.map(face=>face.map(i=>corners[i])),labelY:Math.max(...corners.map(c=>c.y))+labelGap});});
  // Clip edges to the projected cuboids; arrowheads follow the actual
  // edge direction when the camera is orbited or the connection is vertical.
  function boundary(hit:typeof hits[number], toward:Point){

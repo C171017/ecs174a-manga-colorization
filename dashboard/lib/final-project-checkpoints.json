@@ -1,0 +1,92 @@
+[
+ {
+  "file": "gan_discriminator.pth",
+  "model": "PatchGAN",
+  "bytes": 11086350,
+  "sha256": "975a035dc6d35f9b3d865eb17519b88ac25c107efa15af598ed65831d93ba00a"
+ },
+ {
+  "file": "gan_discriminator_exp3.pth",
+  "model": "PatchGAN",
+  "bytes": 11086569,
+  "sha256": "d7b101bcf660c0205b9f9bf45d50dcfd52df6da9201a1690aa9e771ef16fdd10"
+ },
+ {
+  "file": "gan_discriminator_exp4.pth",
+  "model": "PatchGAN",
+  "bytes": 11086569,
+  "sha256": "b6c12c4871b0d31d36c3042adb47e4610bc03d434198b6d6dab3b859da6d55ae"
+ },
+ {
+  "file": "gan_discriminator_exp5.pth",
+  "model": "PatchGAN",
+  "bytes": 11086569,
+  "sha256": "8d5c478a1c9d417a6d53456e158a2058edea2b3dab90e2c3c75a6971cbbc4371"
+ },
+ {
+  "file": "gan_discriminator_exp6.pth",
+  "model": "PatchGAN",
+  "bytes": 11086569,
+  "sha256": "88874cb58775acc25d05f0c6ebd956dda9016062650a1b4e61ac50934346a567"
+ },
+ {
+  "file": "gan_discriminator_exp7.pth",
+  "model": "PatchGAN",
+  "bytes": 11086569,
+  "sha256": "f39ba0f773161bb8d58b74f4c8d5bbe9c94ebd0f53de66f88ccfdef318ddb9dd"
+ },
+ {
+  "file": "gan_discriminator_exp8.pth",
+  "model": "PatchGAN",
+  "bytes": 11086569,
+  "sha256": "5f6e3a482955005cd2edc8ecaf36e358705a0366b6b08712ad32fad83910e49a"
+ },
+ {
+  "file": "gan_generator.pth",
+  "model": "Four-level U-Net",
+  "bytes": 31130179,
+  "sha256": "ca6b835572b132bcf240fe61fba6b1c111ec1a6e382844a4be2f898c5c89db4e"
+ },
+ {
+  "file": "gan_generator_exp3.pth",
+  "model": "Four-level U-Net",
+  "bytes": 31130889,
+  "sha256": "09c940f9d625ff57989571acd06659097e0514f190941205e956fe3cc561eef6"
+ },
+ {
+  "file": "gan_generator_exp4.pth",
+  "model": "Four-level U-Net",
+  "bytes": 31130889,
+  "sha256": "d825362f3b9cdd0c41b452a691f53151db1cdf9e847c9f6dc786e01a0ef5344d"
+ },
+ {
+  "file": "gan_generator_exp5.pth",
+  "model": "Four-level U-Net",
+  "bytes": 31130761,
+  "sha256": "12c8c1a230bf6bca6e60e7712b196f7df0e1b5c930dae6f849f598eb20d3c7ce"
+ },
+ {
+  "file": "gan_generator_exp6.pth",
+  "model": "Four-level U-Net",
+  "bytes": 31130889,
+  "sha256": "6a31e891077f4288fc01cbe477d1eac24b3e1ff125423ea2e7f2cca5cc0c5a7d"
+ },
+ {
+  "file": "gan_generator_exp7.pth",
+  "model": "ResNeXt-50 U-Net",
+  "bytes": 120246051,
+  "sha256": "d50ba2c49cbeaab345dd5531d5f0d004e6042b655ce3a3a1e175e2c4f1659b3c"
+ },
+ {
+  "file": "gan_generator_exp8.pth",
+  "model": "ResNeXt-50 U-Net",
+  "bytes": 120246051,
+  "sha256": "179b34db60a563d71f7cd20f889189327937d657aa2f2defd95974ca45a55991"
+ },
+ {
+  "file": "unet_model.pth",
+  "model": "Four-level U-Net",
+  "bytes": 31129753,
+  "sha256": "07da72966c87d21344d77f334b02b7343e04ce5478230e5fd669c0cd1bc1038b"
+ }
+]

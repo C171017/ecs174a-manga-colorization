@@ -5,10 +5,15 @@ import ModelExplorer from './ModelExplorer';
 import VersionPicker,{versionHistoryDragThreshold} from './VersionPicker';
 import TrainingPanel from './TrainingPanel';
 import ResultsPanel from './ResultsPanel';
+import {FinalProjectConfiguration,FinalProjectResults,FinalProjectTraining,FinalProjectTrialConfiguration} from './FinalProjectPanels';
 import {supportsActivationReplay,type LayerEntry} from './ActivationWalkthrough';
 import {Architecture,Run,Saved,baseline} from '@/lib/contract';
 import {trainedBaselineId} from '@/lib/version-tree-layout';
 import {latestSavedRun} from '@/lib/run-history';
+import {finalProjectArchivedUnet,finalProjectDiscriminator,finalProjectId,finalProjectTrialId} from '@/lib/final-project';
+
+const finalProjectModels = [finalProjectDiscriminator,finalProjectArchivedUnet] as const;
+const noAlternateModels = [] as const;
 
 const views = [
  {id:'training', label:'Training', Icon: Activity},
@@ -71,6 +76,8 @@ export default function Lab(){
  const architectures=data?visibleVersions(data):[],displayCurrent=data?visibleCurrent(data,architectures):'';
  const version=architectures.some(a=>a.id===requestedVersion)?requestedVersion:displayCurrent;
  const a=architectures.find(a=>a.id===version);
+ const isFinalProject=version===finalProjectId;
+ const isFinalProjectTrial=version===finalProjectTrialId;
  const run=latestSavedRun(data?.runs,version);
  const node=a?.nodes.find(n=>n.id===selected)||a?.nodes[0];
  async function save(bundle:unknown){setBusy(true);setError('');try{const r=await fetch('/api/import',{method:'POST',headers:writeHeaders('application/json'),body:JSON.stringify(bundle)}),j=await r.json() as {error?:string};if(!r.ok)throw new Error(j.error||'Unable to save experiment');await refresh();setImportOpen(false);setNotice('Saved to the project database');if(bundle&&typeof bundle==='object'&&'currentVersionId' in bundle&&typeof bundle.currentVersionId==='string'){setVersion(bundle.currentVersionId);}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
@@ -122,7 +129,7 @@ export default function Lab(){
    </a>
    {error&&!importOpen&&<div className="error" role="alert" data-version-history-region="">{error}<button onClick={refresh}>Retry</button></div>}
    {!a||!data?<div className="loading"><Layers3 size={25}/><p>{error?'Saved experiments are unavailable.':'Loading experiments…'}</p><button className="primary" onClick={event=>openImport(event.currentTarget)}><Upload size={16}/>Import experiment</button></div>:<>
-    <ModelExplorer key={a.id} architecture={a} selected={node?.id||''} onSelect={setSelected} realActivations={supportsActivationReplay(a.id)} activationEntry={layerEntry?.architectureId===a.id?layerEntry:undefined} controlsVisible={panel===null} keyboardEnabled={!importOpen&&panel===null}/>
+    <ModelExplorer key={a.id} architecture={a} alternateModels={isFinalProject?finalProjectModels:isFinalProjectTrial?noAlternateModels:undefined} selected={isFinalProject?selected:node?.id||''} onSelect={setSelected} realActivations={supportsActivationReplay(a.id)} activationEntry={layerEntry?.architectureId===a.id?layerEntry:undefined} controlsVisible={panel===null} keyboardEnabled={!importOpen&&panel===null}/>
     <nav className="workspace-dock workspace-glass" aria-label="Workspace panels" data-version-history-region="">
       {views.map(({id,label,Icon})=><button key={id} id={`lab-dock-${id}`} aria-expanded={panel===id} aria-controls="lab-run-content" onClick={()=>toggle(id)}>
        <Icon size={16}/>{label}
@@ -131,13 +138,18 @@ export default function Lab(){
     </nav>
     <section className="lab-card experiment-panel workspace-experiment workspace-glass" id="lab-run-content" aria-label={views.find(v=>v.id===panel)?.label??'Experiment data'} hidden={!panel||panel==='history'}>
      <div className="workspace-experiment-content">
-     {panel==='training'&&<TrainingPanel run={run} objective={a.loss}/>}
-     {panel==='results'&&<ResultsPanel key={run?.id} run={run}
-      onLayers={supportsActivationReplay(a.id)?openActivations:undefined}/>}
- {panel==='config'&&<div className="config-grid"><div><h3>Training setup</h3><Field label="Objective" value={a.loss}/><Field label="Seed" value={run?.seed}/><Field label="Image size" value={run?.imageSize}/><Field label="Crop size" value={run?.cropSize}/>{Object.entries(run?.hyperparameters||{}).map(([k,v])=><Field key={k} label={k} value={String(v)}/>)}{!Object.keys(run?.hyperparameters||{}).length&&<p className="subtle-note">Optimizer, learning rate, batch size, and epochs are not selected.</p>}</div><div><h3>Reproducibility</h3><Field label="Architecture ID" value={a.id}/><Field label="Checkpoint" value={run?.checkpoint}/><Field label="Code / source" value={run?.source||a.source}/><Field label="Core ML" value={run?.coreML||a.coreML}/><p className="subtle-note">{a.receptiveField===7?'A 7 × 7 receptive field sees only local context; long-range color consistency is a future comparison.':'Record conversion, numerical parity and device performance with the checkpoint.'}</p></div></div>}
+     {panel==='training'&&(isFinalProject?<FinalProjectTraining/>:<TrainingPanel run={run} objective={a.loss}/>)}
+     {panel==='results'&&(isFinalProject?<FinalProjectResults/>:<ResultsPanel key={run?.id} run={run}
+      onLayers={supportsActivationReplay(a.id)?openActivations:undefined}/>)}
+ {panel==='config'&&(isFinalProject?<FinalProjectConfiguration/>:isFinalProjectTrial&&!run?<FinalProjectTrialConfiguration/>:<div className="config-grid"><div><h3>Training setup</h3><Field label="Objective" value={a.loss}/><Field label="Seed" value={run?.seed}/><Field label="Image size" value={run?.imageSize}/><Field label="Crop size" value={run?.cropSize}/>{Object.entries(run?.hyperparameters||{}).map(([k,v])=><Field key={k} label={k} value={String(v)}/>)}{!Object.keys(run?.hyperparameters||{}).length&&<p className="subtle-note">Optimizer, learning rate, batch size, and epochs are not selected.</p>}</div><div><h3>Reproducibility</h3><Field label="Architecture ID" value={a.id}/><Field label="Checkpoint" value={run?.checkpoint}/><Field label="Code / source" value={run?.source||a.source}/><Field label="Core ML" value={run?.coreML||a.coreML}/><p className="subtle-note">{a.receptiveField===7?'A 7 × 7 receptive field sees only local context; long-range color consistency is a future comparison.':'Record conversion, numerical parity and device performance with the checkpoint.'}</p></div></div>)}
      </div>
      <button type="button" className="workspace-experiment-close" onClick={closePanel} aria-label="Close experiment panel"><X size={16}/></button>
     </section>
+    {architectures.some(model=>model.id===finalProjectId)&&<button type="button" className="workspace-final-project"
+      data-version-history-region="" aria-pressed={isFinalProject&&panel===null}
+      onClick={()=>{selectVersion(finalProjectId);setPanel(null);}}>
+     <Layers3 size={16} aria-hidden="true"/>Final project
+    </button>}
     <div className="workspace-history-controls">
      <button id="lab-dock-history" className="workspace-history-toggle" type="button" data-version-history-region=""
        aria-label="Version history" title="Version history" aria-expanded={panel==='history'}

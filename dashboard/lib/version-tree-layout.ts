@@ -1,4 +1,5 @@
 import type {Architecture, Saved} from './contract';
+import {finalProjectId, finalProjectTrialId} from './final-project';
 
 type VersionNode = {
   key: string;
@@ -110,10 +111,12 @@ const branchReasons = new Map([
   [trainedBaselineId, 'Train a three-layer 3×3 CNN with 16 hidden channels to establish the comparison for later changes in activation, context, and capacity.'],
   ['unet-mobilenetv3-large-v1', 'Pair a pretrained MobileNetV3 encoder with the shared U-Net decoder so its validation results can be compared with the V4 encoder under the same recipe.'],
   ['unet-mobilenetv4-conv-medium-v1', 'Try a pretrained MobileNetV4 encoder with the same decoder and training recipe to measure what changes when the backbone changes.'],
+  [finalProjectId, 'Use a pretrained ResNeXt-50 encoder and train a U-Net generator with a conditional PatchGAN, RGB reconstruction loss, and Sobel edge loss.'],
 ]);
 
 export function branchReason(parent: PositionedVersion, child: PositionedVersion) {
   if (child.proposal) return `${child.proposal.detail} ${child.proposal.rationale}`;
+  if (child.key === finalProjectTrialId) return 'Reuse the ResNeXt-50 U-Net and compare two output heads on the same split. The RGB control uses L1. The chroma-bin variant uses cross-entropy and decodes at evaluation.';
   if (child.key === 'unet-mobilenetv3-large-v1-l1-ft-v1') return 'Fine-tune the archived MobileNetV3 checkpoint with RGB L1 for the same number of updates and on the same pages as the PatchGAN arm.';
   if (child.key === 'unet-mobilenetv3-large-v1-patchgan-v1') return 'Fine-tune the archived MobileNetV3 checkpoint with RGB L1 plus a conditional PatchGAN discriminator. Both arms start from the same weights.';
   if (child.key === 'unet-mobilenetv3-large-v1-l1-control-v2') return 'Continue from the saved MobileNetV3 epoch-4 checkpoint with ordinary RGB L1. This is the matched control for chroma weighting.';
@@ -131,6 +134,7 @@ function family(architecture: Architecture) {
   const {id} = architecture;
   if (id === 'cnn-3-v1' || id.startsWith('runpod-tinycnn-')) return 'TinyCNN';
   if (id.startsWith('unet-mobilenet')) return 'U-Net';
+  if (id === finalProjectId) return 'Generative';
   return undefined;
 }
 
