@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,useRef, type ReactNode} from 'react';
-import {Layers3,Upload,Download,X,Check,SlidersHorizontal,Image as ImageIcon,Activity,Copy,History,Settings as SettingsIcon} from 'lucide-react';
+import {Layers3,Upload,Download,X,Check,SlidersHorizontal,Image as ImageIcon,Activity,Copy,History,Settings as SettingsIcon,CodeXml} from 'lucide-react';
 import ModelExplorer from './ModelExplorer';
 import VersionPicker,{versionHistoryDragThreshold} from './VersionPicker';
 import TrainingPanel from './TrainingPanel';
@@ -116,6 +116,10 @@ export default function Lab(){
   if(panel)closePanel();
  }}>
   <div className="lab-shell lab-content">
+   <a className="workspace-source-link workspace-glass" href="https://github.com/C171017/ecs174a-manga-colorization"
+    target="_blank" rel="noopener noreferrer" aria-label="ECS 174A final project on GitHub" title="ECS 174A final project on GitHub">
+    <CodeXml size={17} aria-hidden="true"/><span>GitHub</span>
+   </a>
    {error&&!importOpen&&<div className="error" role="alert" data-version-history-region="">{error}<button onClick={refresh}>Retry</button></div>}
    {!a||!data?<div className="loading"><Layers3 size={25}/><p>{error?'Saved experiments are unavailable.':'Loading experiments…'}</p><button className="primary" onClick={event=>openImport(event.currentTarget)}><Upload size={16}/>Import experiment</button></div>:<>
     <ModelExplorer key={a.id} architecture={a} selected={node?.id||''} onSelect={setSelected} realActivations={supportsActivationReplay(a.id)} activationEntry={layerEntry?.architectureId===a.id?layerEntry:undefined} controlsVisible={panel===null} keyboardEnabled={!importOpen&&panel===null}/>
