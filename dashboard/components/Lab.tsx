@@ -10,8 +10,9 @@ import {supportsActivationReplay,type LayerEntry} from './ActivationWalkthrough'
 import {Architecture,Run,Saved,baseline} from '@/lib/contract';
 import {trainedBaselineId} from '@/lib/version-tree-layout';
 import {latestSavedRun} from '@/lib/run-history';
-import {finalProjectArchivedUnet,finalProjectDiscriminator,finalProjectId,finalProjectTrialId} from '@/lib/final-project';
+import {finalProjectArchivedUnet,finalProjectDiscriminator,finalProjectId,finalProjectOverview,finalProjectOverviewLayout,finalProjectTrialId} from '@/lib/final-project';
 
+const finalProjectOverviewView = {model: finalProjectOverview, layout: finalProjectOverviewLayout};
 const finalProjectModels = [finalProjectDiscriminator,finalProjectArchivedUnet] as const;
 const noAlternateModels = [] as const;
 
@@ -129,7 +130,7 @@ export default function Lab(){
    </a>
    {error&&!importOpen&&<div className="error" role="alert" data-version-history-region="">{error}<button onClick={refresh}>Retry</button></div>}
    {!a||!data?<div className="loading"><Layers3 size={25}/><p>{error?'Saved experiments are unavailable.':'Loading experiments…'}</p><button className="primary" onClick={event=>openImport(event.currentTarget)}><Upload size={16}/>Import experiment</button></div>:<>
-    <ModelExplorer key={a.id} architecture={a} alternateModels={isFinalProject?finalProjectModels:isFinalProjectTrial?noAlternateModels:undefined} selected={isFinalProject?selected:node?.id||''} onSelect={setSelected} realActivations={supportsActivationReplay(a.id)} activationEntry={layerEntry?.architectureId===a.id?layerEntry:undefined} controlsVisible={panel===null} keyboardEnabled={!importOpen&&panel===null}/>
+    <ModelExplorer key={a.id} architecture={a} overview={isFinalProject?finalProjectOverviewView:undefined} alternateModels={isFinalProject?finalProjectModels:isFinalProjectTrial?noAlternateModels:undefined} selected={isFinalProject?selected:node?.id||''} onSelect={setSelected} realActivations={supportsActivationReplay(a.id)} activationEntry={layerEntry?.architectureId===a.id?layerEntry:undefined} controlsVisible={panel===null} keyboardEnabled={!importOpen&&panel===null}/>
     <nav className="workspace-dock workspace-glass" aria-label="Workspace panels" data-version-history-region="">
       {views.map(({id,label,Icon})=><button key={id} id={`lab-dock-${id}`} aria-expanded={panel===id} aria-controls="lab-run-content" onClick={()=>toggle(id)}>
        <Icon size={16}/>{label}

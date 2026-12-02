@@ -1,5 +1,11 @@
 import type {Architecture} from './contract';
 
+export type SceneLayout = {
+  labels: readonly {text: string; position: readonly [number, number]}[];
+  links: readonly {from: string; to: string; color: string; via?: readonly (readonly [number, number])[]}[];
+  stageLabelOffsets?: Readonly<Record<string, readonly [number, number]>>;
+};
+
 function resolution(height: string | number) {
   if (typeof height === 'number') return 1;
   return Number(/^H\/(\d+)$/.exec(height)?.[1] ?? 1);

@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef} from 'react';
 import type {Architecture} from '@/lib/contract';
 import type {SceneActivation} from './ActivationWalkthrough';
-import {architectureLayout} from '@/lib/architecture-layout';
+import {architectureLayout, type SceneLayout} from '@/lib/architecture-layout';
 type V=[number,number,number];
 type Point={x:number;y:number};
 const boxFaces=[[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[0,1,5,4],[3,2,6,7]];
@@ -17,7 +17,7 @@ function contains(face:Point[],x:number,y:number){
  }
  return inside;
 }
-export default function ArchitectureScene({architecture,selected,onSelect,activation}:{architecture:Architecture;selected:string;onSelect:(id:string)=>void;activation?:SceneActivation}){
+export default function ArchitectureScene({architecture,layout,selected,onSelect,activation}:{architecture:Architecture;layout?:SceneLayout;selected:string;onSelect:(id:string)=>void;activation?:SceneActivation}){
  const live=!!activation;
  const activationRef=useRef(activation);
  const {multiscale,nodes}=useMemo(()=>architectureLayout(architecture,live?5.4:3.25),[architecture,live]);
@@ -51,12 +51,16 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   panelPoint(x,y,1,1,channel),panelPoint(x,y,0,1,channel),
  ];
  const nodeIndex=new Map(nodes.map((n,i)=>[n.id,i]));
+ const edgeKey=({from,to}:Architecture['edges'][number]|SceneLayout['links'][number])=>`${from}:${to}`;
+ const linkStyles=new Map(layout?.links.map(link=>[edgeKey(link),link]));
  const vertices=(n:typeof nodes[number]):V[]=>{
   const d=n.depth/2,h=n.h/2,w=n.w/2;
   return [[-w,-h,-d],[w,-h,-d],[w,h,-d],[-w,h,-d],[-w,-h,d],[w,-h,d],[w,h,d],[-w,h,d]]
    .map(([x,y,z])=>[x+n.x*spread,y+n.y,z+n.z]);
  };
  const route=(edge:Architecture['edges'][number]):V[]=>{
+  const via=linkStyles.get(edgeKey(edge))?.via;
+  if(via)return via.map(([x,y])=>[x*spread,y,0]);
   const a=nodes[nodeIndex.get(edge.from)!],b=nodes[nodeIndex.get(edge.to)!];
   return edge.kind==='skip'&&(!multiscale||a.scale===1)?
    [a,b].map(n=>[n.x*spread,n.y-n.h/2-1.15,0]):[];
@@ -71,18 +75,19 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   const r=el.getBoundingClientRect();
   width=r.width;height=r.height;
   if(!width||!height)return;
-  origin.x=width/2;origin.y=height/2-(live?30:6);
+  origin.x=width/2;origin.y=height/2-(layout?66:live?30:6);
   // Widen the spacing between stages on landscape screens without stretching
   // individual tensors. Frame the whole graph, including the routed skips.
   spread=multiscale?Math.min(2.2,Math.max(1,width/Math.max(1,height-120)*.61)):1;
-  const points=[...nodes.flatMap(vertices),...architecture.edges.flatMap(route),...stops.flatMap(stop=>[...planeVertices(stop.x*spread,stop.y),...planeVertices(stop.x*spread,stop.y,2)])].map(p=>camera(p,initial));
+  const labels=layout?.labels.map(({position:[x,y]}):V=>[x*spread,y,0])??[];
+  const points=[...nodes.flatMap(vertices),...architecture.edges.flatMap(route),...labels,...stops.flatMap(stop=>[...planeVertices(stop.x*spread,stop.y),...planeVertices(stop.x*spread,stop.y,2)])].map(p=>camera(p,initial));
   const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
   const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
   centerX=(left+right)/2;centerY=(top+bottom)/2;
-  const frameScale=Math.max(1,Math.min((width-44)/Math.max(1,right-left),(height-152)/Math.max(1,bottom-top),multiscale?Infinity:82));
+  const frameScale=Math.max(1,Math.min((width-44)/Math.max(1,right-left),(height-(layout?256:152))/Math.max(1,bottom-top),multiscale?Infinity:82));
   // Widen the horizontal FOV around the fitted framing while retaining perspective.
   const halfFov=Math.atan(width/(2*cameraDistance*frameScale));
-  const wideHalfFov=Math.min(halfFov*1.3,85*Math.PI/180);
+  const wideHalfFov=Math.min(halfFov*(layout?1.18:1.3),85*Math.PI/180);
   fit=width/(2*cameraDistance*Math.tan(wideHalfFov));
   keepSceneInView();
   const dpr=Math.min(devicePixelRatio,2);
@@ -138,9 +143,10 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
   const points=[boundary(a,turns[0]??b),...turns,boundary(b,turns.at(-1)??a)];
   const end=points.at(-1)!,prev=points.at(-2)!,len=Math.hypot(end.x-prev.x,end.y-prev.y);
   if(len<5||(turns.length===0&&(end.x-points[0].x)*(b.x-a.x)+(end.y-points[0].y)*(b.y-a.y)<=0))continue;
- const color=skip?'#8d8d8d':'#d0d0d0';
+ const style=linkStyles.get(edgeKey(edge));
+ const color=style?.color??(skip?'#8d8d8d':'#d0d0d0');
   ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
-  ctx.strokeStyle=color;ctx.lineWidth=skip?1.6:1.4;ctx.setLineDash(skip?[5,4]:[]);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=color;ctx.lineWidth=style?2:skip?1.6:1.4;ctx.setLineDash(skip?[5,4]:[]);ctx.stroke();ctx.setLineDash([]);
   const dx=(end.x-prev.x)/len,dy=(end.y-prev.y)/len;
   ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(end.x,end.y);
   ctx.lineTo(end.x-6*dx+3*dy,end.y-6*dy-3*dx);
@@ -164,14 +170,23 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  const label=!multiscale&&width>=700&&n.type==='conv'&&n.kernel
   ? `${stageLabel} · ${n.kernel}×${n.kernel}` : stageLabel;
  const external=multiscale&&n.scale>1&&n.scale<32;
+ const showScale=width>=490&&!layout;
+ const [offsetX,offsetY]=layout?.stageLabelOffsets?.[n.id]??[0,0];
  if(external){
   const columns=faces.flat().map(p=>p.x);
   const left=x<width/2;
   ctx.textAlign=left?'right':'left';
-  ctx.fillText(width>=490?`${label} · 1/${n.scale}`:label,left?Math.min(...columns)-6:Math.max(...columns)+6,y+4);
+  ctx.fillText(showScale?`${label} · 1/${n.scale}`:label,left?Math.min(...columns)-6:Math.max(...columns)+6,y+4);
  }else{
-  ctx.fillText(multiscale&&n.scale>1&&width>=490?`${label} · 1/${n.scale}`:label,x,labelY);
+  ctx.fillText(multiscale&&n.scale>1&&showScale?`${label} · 1/${n.scale}`:label,x+offsetX,labelY+offsetY);
  }});
+ if(layout){
+  ctx.textAlign='center';ctx.font='600 13px system-ui, sans-serif';ctx.fillStyle='#eee';
+  for(const {text,position:[x,y]} of layout.labels){
+   const label=project([x*spread,y,0]);
+   ctx.fillText(text,label.x,label.y);
+  }
+ }
  if(live&&activationRef.current){
   const a=activationRef.current,images=a.images;
   for(let i=Math.max(0,images.length-1);i>=0;i--)paintPlane(images[i],plane.x*spread,plane.y,i);
@@ -346,9 +361,9 @@ export default function ArchitectureScene({architecture,selected,onSelect,activa
  ];
  listeners.forEach(([type,listener])=>el.addEventListener(type,listener,{passive:false}));
  return()=>{cancelAnimationFrame(frame);ro.disconnect();redraw.current=null;listeners.forEach(([type,listener])=>el.removeEventListener(type,listener));};
- },[architecture,multiscale,live,nodes]);
+ },[architecture,layout,multiscale,live,nodes]);
  return <div className={multiscale?'scene scene-multiscale':'scene'}>
-  <canvas ref={canvas} tabIndex={0} aria-label={live?"Real-activation network. Left and Right move the image one layer. Drag to tilt, scroll to pan, Control-scroll to zoom. Zero fits the network.":"Interactive 3D architecture. Drag to tilt, scroll or shift-drag to pan, and pinch or Control-scroll to zoom at the pointer. Arrow keys tilt; plus and minus zoom; zero resets. Click a shape to select its stage."}/>
+  <canvas ref={canvas} tabIndex={0} aria-label={live?"Real-activation network. Left and Right move the image one layer. Drag to tilt, scroll to pan, Control-scroll to zoom. Zero fits the network.":`${layout?'Generator and discriminator. ':''}Interactive 3D architecture. Drag to tilt, scroll or shift-drag to pan, and pinch or Control-scroll to zoom at the pointer. Arrow keys tilt; plus and minus zoom; zero resets. Click a shape to select its stage.`}/>
   {activation&&<div className="activation-canvas-status" role="status">{activation.label} · {activation.loading?'Loading actual tensor…':activation.channelLabel}<br/>← → Move one layer · Drag to tilt · Scroll to pan · Ctrl + scroll to zoom</div>}
  </div>;
 }

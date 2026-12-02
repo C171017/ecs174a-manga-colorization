@@ -1,4 +1,5 @@
 import {architectureSchema, type Architecture, type Layer} from './contract';
+import type {SceneLayout} from './architecture-layout';
 
 export const finalProjectId = 'resnext50-unet-patchgan-notebook-v1';
 export const finalProjectFiles = 'https://github.com/C171017/ecs174a-manga-colorization/blob/a0e4472e167ef674ad13e0fd54a09d9aedefa50b/Final_Project';
@@ -177,6 +178,45 @@ export const finalProjectDiscriminator = architectureSchema.parse({
   ...flow(patchNodes.slice(2)),
  ],
 });
+
+const overviewDiscriminator = patchNodes.slice(1).map((node): Layer => {
+ if (node.id === 'color') return {
+  ...node, label: 'RGB for discriminator', type: 'other', position: [11.5, -13],
+  description: 'Use reference RGB for the real pass and generated RGB for the fake pass. The two passes use the same grayscale conditioning image.',
+ };
+ return {...node, position: [-node.position![0], -13]};
+});
+
+export const finalProjectOverview = architectureSchema.parse({
+ ...finalProjectArchitecture,
+ id: 'final-project-generator-discriminator-overview',
+ name: 'Generator + discriminator',
+ description: 'The generator and conditional PatchGAN in one training diagram.',
+ nodes: [
+  ...generatorNodes,
+  layer('reference-rgb', 'Reference RGB', 'input', 1, 3, [11.5, -16.2],
+   'The original color page supplies RGB for the real discriminator pass.'),
+  ...overviewDiscriminator,
+ ],
+ edges: [
+  ...finalProjectArchitecture.edges,
+  {from: 'reference-rgb', to: 'color', kind: 'flow'},
+  {from: 'rgb', to: 'color', kind: 'flow'},
+  ...finalProjectDiscriminator.edges,
+ ],
+});
+
+export const finalProjectOverviewLayout: SceneLayout = {
+ labels: [
+  {text: 'PatchGAN discriminator', position: [0, -16.2]},
+  {text: 'ResNeXt-50 U-Net generator', position: [0, -5.4]},
+ ],
+ links: [
+  {from: 'gray', to: 'pair', color: '#81bcdf', via: [[-13.4, -5.4], [-13.4, -9.6], [9.2, -9.6]]},
+  {from: 'rgb', to: 'color', color: '#efad7b'},
+ ],
+ stageLabelOffsets: {'reference-rgb': [16, -3], color: [16, -3], pair: [0, -47]},
+};
 
 export const finalProjectMetrics = [
  {name: 'Test MAE', value: 0.03858361989462586, definition: 'Mean absolute RGB error'},
